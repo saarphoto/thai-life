@@ -6,8 +6,7 @@
 <title>SIAM RUSH — The Thai Adventure</title>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon180.png">
-<link rel="preload" as="image" href="assets/logo.webp">
-<link rel="preload" as="image" href="assets/poster.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/poster_logo.webp" fetchpriority="high">
 <meta property="og:title" content="SIAM RUSH — הרפתקה בתאילנד">
 <meta property="og:description" content="נוסעים בטוק טוק דרך בנגקוק, האיים והים של תאילנד. בחסות SIAM TOURS">
 <meta property="og:image" content="https://saarphoto.github.io/thai-life/assets/og.jpg">
@@ -26,7 +25,7 @@
 :root{--navy:#0b2a6b;--teal:#14c1b8;--gold:#ffc928;--coral:#ff6f91;--cream:#fff6e6;--ink:#0b2a6b;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0a1f4f;font:500 16px/1.4 'Rubik','Trebuchet MS',system-ui,sans-serif;color:var(--ink);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
-html{background:#2a1640}body{background:#2a1640 url(assets/poster.webp) center/cover no-repeat}
+html{background:#2a1640}body{background:#2a1640 url(assets/poster_logo.webp) center top/cover no-repeat}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{position:fixed;inset:0;display:flex;justify-content:center;align-items:center}
 #stage{position:relative;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.45);touch-action:none;background:#bfe7fb}
@@ -257,7 +256,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .record{display:inline-block;background:var(--coral);color:#fff;font-weight:700;padding:3px 12px;border-radius:10px;transform:rotate(-2deg);margin-bottom:6px}
 .msg{font-size:17px;color:#24345f;margin:2px 0}
 @media (max-height:640px){.card{padding:14px 14px 12px;border-radius:22px}.logo{font-size:42px}.story{font-size:14px;margin:8px 2px 4px}.big{padding:10px;font-size:24px;margin:10px 0 4px}.how{font-size:12px}.keys,.disclaimer{display:none}.powered{margin-top:8px}.stats{gap:6px;margin:8px 0 2px}.stat b{font-size:18px}.stat.hero b{font-size:28px}.h2{font-size:28px}}
-#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#2a1640 url(assets/poster.webp) center/cover no-repeat;color:#fff;z-index:9;transition:opacity .5s;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 4vh) 24px calc(env(safe-area-inset-bottom,0px) + 28px)}
+#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:#2a1640 url(assets/poster_logo.webp) center top/cover no-repeat;color:#fff;z-index:9;transition:opacity .5s;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 4vh) 24px calc(env(safe-area-inset-bottom,0px) + 28px)}
 #loading:after{content:'';position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(transparent,rgba(20,10,40,.85));pointer-events:none}
 #loading>*{position:relative;z-index:1}
 #loading.done{opacity:0;pointer-events:none}
@@ -345,7 +344,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 <button id="mapBtn" aria-label="חזרה למפה">🗺️</button>
 <style>#mapBtn{position:absolute;right:64px;top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.92);font-size:22px;display:none;place-items:center;box-shadow:0 3px 0 rgba(11,42,107,.35);z-index:4;padding:0}
 body[data-screen=play] #mapBtn,body[data-screen=intro] #mapBtn{display:grid}</style>
-<div id="loading"><img class="tlogo" src="assets/logo.webp" alt="SIAM RUSH — The Thai Adventure"><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען…</div><button id="playGo" class="playgo" hidden><span class="pg-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></span><b>שחק</b></button><div class="lpow">בחסות <strong>SIAM TOURS</strong></div></div></div>
+<div id="loading" role="img" aria-label="SIAM RUSH — The Thai Adventure"><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען…</div><button id="playGo" class="playgo" hidden><span class="pg-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></span><b>שחק</b></button><div class="lpow">בחסות <strong>SIAM TOURS</strong></div></div></div>
 </div></div>
 <script>/*__GAME__*/</script>
 </body>
