@@ -416,7 +416,7 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .sqb{position:relative;width:52px;height:52px;border-radius:15px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;box-shadow:0 3px 0 #8a5a00,0 6px 10px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
 .sqb .ic{width:24px;height:24px}.sqb small{font:800 11px/1 'Rubik',sans-serif;color:#fff}
 .sqb em{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:800 12px/20px 'Rubik',sans-serif;font-style:normal;padding:0 5px;border:2px solid #fff}
-.profhead{position:relative;width:110px;margin:-62px auto 8px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
+.profhead{position:relative;width:110px;margin:0 auto 12px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
 .profhead .plv{position:absolute;right:-16px;bottom:-10px;width:42px;height:46px;font-size:17px}
 .pnamebox{display:flex;gap:8px;align-items:center;margin:4px 0 8px}.pnamebox input{flex:1;min-width:0;height:48px;border-radius:14px;border:3px solid #0b2a6b;padding:0 12px;font:800 18px 'Rubik',sans-serif;color:#0b2a6b;direction:rtl;text-align:right;background:#fff;-webkit-user-select:text;user-select:text}
 .pnamebox .pnsave{width:auto;margin:0;padding:10px 18px;font-size:18px}
@@ -548,6 +548,7 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .brow .big{margin:0}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--cream);border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 16px);box-shadow:0 -10px 40px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,1.2,.4,1);text-align:center;direction:rtl}
 /* a closed sheet is also hidden, so a big face or picture sticking out of its top edge never stays on screen */
+.sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sheet{visibility:hidden;transition:transform .28s cubic-bezier(.2,1.2,.4,1),visibility 0s linear .3s}
 .sheet.on{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,1.2,.4,1),visibility 0s}
 .sheetbg{position:absolute;inset:0;z-index:5;background:rgba(11,42,107,.35);display:none}.sheetbg.on{display:block}
@@ -1600,7 +1601,7 @@ export class Meta {
   }
 
   // ---------- sheets ----------
-  openSheet(html, bind) { $('sheet').innerHTML = html; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
+  openSheet(html, bind) { $('sheet').innerHTML = html; $('sheet').scrollTop = 0; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
   sheetOpen() { return $('sheet') && $('sheet').classList.contains('on'); }
   closeSheet() { $('sheet') && $('sheet').classList.remove('on'); $('sheetBg') && $('sheetBg').classList.remove('on'); clearInterval(this.sheetTick); }
   openBiz(k) {
@@ -1694,7 +1695,7 @@ export class Meta {
       ${nx ? `<p class="small">${nx.name} נפתחת ברמה ${nx.level}</p>` : ''}
       <button class="alt" id="lTour">🧭 סיור במשחק</button>
       <button class="alt" id="lStory">▶ לצפות בסיפור הפתיחה</button>
-      <div id="lTest" style="display:${tm ? 'contents' : 'none'}"><button class="alt" id="lStats">📊 נתוני המשחק במכשיר הזה</button><button class="alt" id="lCnx">🧪 מצב בדיקה: סיימתי את בנגקוק</button>
+      <button class="alt" id="lTools" style="display:${tm ? 'flex' : 'none'}">🧪 כלי בדיקה</button><div id="lTest" style="display:none"><button class="alt" id="lStats">📊 נתוני המשחק במכשיר הזה</button><button class="alt" id="lCnx">🧪 מצב בדיקה: סיימתי את בנגקוק</button>
       <button class="alt" id="lHkt">🧪 מצב בדיקה: סיימתי את צ׳אנג מאי</button>
       <button class="alt" id="lUsm">🧪 מצב בדיקה: סיימתי את פוקט</button>
       <button class="alt" id="lKpg">🧪 מצב בדיקה: סיימתי את קוסמוי</button>
@@ -1707,7 +1708,8 @@ export class Meta {
       $('pSave').onclick = () => { const v = $('pName').value.trim().slice(0, 14); m.pname = v || 'המטייל'; this.persist(); this.setBars(); this.sound.click(); this.toast('השם נשמר'); };
       for (const b of document.querySelectorAll('.avpick')) b.onclick = () => { m.avatar = b.dataset.av; this.persist(); this.setBars(); this.sound.click(); this.openLevel(); };
       // test mode is hidden from players: five taps on the medal show or hide the test buttons (remembered on this device)
-      let taps = 0; $('lEm').onclick = () => { if (++taps < 5) return; taps = 0; const on = $('lTest').style.display === 'none'; $('lTest').style.display = on ? 'contents' : 'none'; try { localStorage.setItem('tl_test', on ? '1' : '0'); } catch (e) {} this.toast(on ? '🧪 מצב בדיקה פעיל' : 'מצב בדיקה כבוי', 1400); };
+      let taps = 0; $('lEm').onclick = () => { if (++taps < 5) return; taps = 0; const on = $('lTools').style.display === 'none'; $('lTools').style.display = on ? 'flex' : 'none'; $('lTest').style.display = 'none'; try { localStorage.setItem('tl_test', on ? '1' : '0'); } catch (e) {} this.toast(on ? '🧪 מצב בדיקה פעיל' : 'מצב בדיקה כבוי', 1400); };
+      $('lTools').onclick = () => { const o = $('lTest').style.display === 'none'; $('lTest').style.display = o ? 'contents' : 'none'; this.sound.click(); };
       $('lStats').onclick = () => {
         const a = summary(), q = Object.entries(a.quitAt).sort((x, y) => y[1] - x[1])[0];
         const row = (k, v) => `<div class="req"><span>${k}</span><b>${v}</b></div>`;
