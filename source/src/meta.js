@@ -1663,7 +1663,17 @@ export class Meta {
   // ---------- sheets ----------
   openSheet(html, bind, scroll = false) { if (!/class="shx/.test(html)) html = `<button class="shx shx-a" aria-label="סגור"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>` + html; $('sheet').innerHTML = html; { const x = $('sheet').querySelector('.shx-a'); if (x) x.onclick = () => { this.sound.click(); this.closeSheet(); }; } $('sheet').classList.toggle('scrolly', !!scroll); $('sheet').scrollTop = 0; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
   sheetOpen() { return $('sheet') && $('sheet').classList.contains('on'); }
-  closeSheet() { $('sheet') && $('sheet').classList.remove('on'); $('sheetBg') && $('sheetBg').classList.remove('on'); clearInterval(this.sheetTick); }
+  // end card: who rides next (a new random passenger), tap to swipe through them and go
+  fillNextRider(el, rb) {
+    if (!el) return; this._nextEl = el;
+    if (this.obStage() === 0) { el.innerHTML = ''; return; }
+    const r = this.rider();
+    el.innerHTML = `<button class="onext" aria-label="החלפת נוסע">${riderFace(r, 'fm')}<span class="ont"><small>הנוסע הבא</small><b>${r.name}</b></span><span class="onc">החלף נוסע</span></button>`;
+    const open = () => { this.sound.click(); this.openBrief(); };
+    el.querySelector('.onext').onclick = open;
+    if (rb) rb.onclick = open;
+  }
+  closeSheet() { $('sheet') && $('sheet').classList.remove('on'); $('sheetBg') && $('sheetBg').classList.remove('on'); clearInterval(this.sheetTick); if (this._nextEl && this._nextEl.isConnected && this._nextEl.offsetParent) this.fillNextRider(this._nextEl); }
   openBiz(k) {
     const c = this.city(), b = this.cs(c.id).biz[k], lv = b.lv, nx = lv + 1;
     if (b.bld) { // under construction: wait or pay stars (the sheet is built once, then only its numbers update)

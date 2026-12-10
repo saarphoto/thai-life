@@ -127,6 +127,7 @@ async function boot() {
   const save = loadSave();
   const sound = new Sound(); sound.muted = save.muted;
   const ui = new UI(camera); ui.sound = sound;
+  ui.onNextRider = (el, rb) => meta.fillNextRider(el, rb); // end card: the next passenger, with a way to change them right there
   const game = new Game({ scene, camera, world, particles, sound, ui, save });
   fetch('assets/shake_chime.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) sound.setChimeData(b); }).catch(() => {});
   game.baseFov = 70;

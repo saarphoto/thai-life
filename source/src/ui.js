@@ -210,6 +210,7 @@ export class UI {
       if (this.sound && !w.fail) this.sound.bigCoin && this.sound.bigCoin();
     }
     card();
+    if (this.onNextRider) this.onNextRider($('oNext'), rb);
   }
   // count a number up to its value (from `from` x value), ease-out, after `delay` seconds
   rollUp(el, v, suf, from, dur, delay = 0, pre = '') {

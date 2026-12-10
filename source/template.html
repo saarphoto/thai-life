@@ -209,6 +209,15 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 @keyframes comboIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-75%) scale(.9)}}
 #oRider{display:flex;align-items:center;gap:12px;text-align:right;background:#e9f8ef;border:2px solid #38c172;border-radius:18px;padding:10px 12px;margin:0 0 8px}
 #oRider.fail{background:#fdecef;border-color:#e2627c}
+#oRider{cursor:pointer}
+#oNext:empty{display:none}
+#oNext .onext{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 10px;padding:8px 10px;border-radius:16px;background:#fff;border:2px solid #ffc928;box-shadow:0 3px 0 #c98a00;text-align:right;font-family:Rubik,sans-serif;transition:transform .14s}
+#oNext .onext:active{transform:scale(.96)}
+#oNext .face.fm{width:46px;height:46px;flex:none}
+#oNext .ont{flex:1;min-width:0;display:flex;flex-direction:column}
+#oNext .ont small{font-size:12px;color:#5a6a8a;font-weight:700}
+#oNext .ont b{font-size:16px;color:#0b2a6b;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#oNext .onc{flex:none;font-size:14px;font-weight:800;color:#0b2a6b;background:linear-gradient(#ffe066,#ffc928);border-radius:12px;padding:7px 11px}
 #oRider .face.fx{width:72px;height:72px;flex:none;margin:0;box-shadow:0 0 0 3px #fff,0 0 0 6px #ffc928;animation:none}#oRider .face.fx i{font-size:44px}
 #oRider .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #oRider .rtag{align-self:flex-start;font-size:13px;font-weight:900;color:#fff;background:#1f8a4c;border-radius:999px;padding:2px 10px}
@@ -253,6 +262,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .rwtip{display:block;font-size:46px;color:#1f8a4c;font-weight:900;line-height:1.1;margin:2px 0 6px;direction:ltr}
 .stat b.rolled,.rwtip.rolled{animation:rlpop .35s ease-out}@keyframes rlpop{50%{transform:scale(1.15)}}
 .stars{font-size:44px;line-height:1;color:#d9cfb8;letter-spacing:4px}.stars .on{color:var(--gold);text-shadow:0 3px 0 #c98a00}
+.record[hidden]{display:none}
 .record{display:inline-block;background:var(--coral);color:#fff;font-weight:700;padding:3px 12px;border-radius:10px;transform:rotate(-2deg);margin-bottom:6px}
 .msg{font-size:17px;color:#24345f;margin:2px 0}
 @media (max-height:640px){.card{padding:14px 14px 12px;border-radius:22px}.logo{font-size:42px}.story{font-size:14px;margin:8px 2px 4px}.big{padding:10px;font-size:24px;margin:10px 0 4px}.how{font-size:12px}.keys,.disclaimer{display:none}.powered{margin-top:8px}.stats{gap:6px;margin:8px 0 2px}.stat b{font-size:18px}.stat.hero b{font-size:28px}.h2{font-size:28px}}
@@ -333,6 +343,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
     </div>
     <p class="note" id="oStage"></p>
     <p class="note" id="oGoal"></p>
+    <div id="oNext"></div>
     <button class="big" id="againBtn">🛺 נסיעה נוספת</button>
     <div class="btns" style="grid-template-columns:1fr 1fr;margin-top:4px">
       <button class="btn" id="menuBtn" style="font-size:16px">🗺️ למפה</button>
