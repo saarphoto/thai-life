@@ -435,7 +435,7 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .ucard .ulock{flex:none;display:flex;align-items:center;gap:4px;color:#5a6a8a;font-weight:800;font-size:14px;background:#eee6d4;border-radius:12px;padding:6px 9px}.ucard .ulock .ic{width:16px;height:16px}
 .ucard.locked .uic{filter:grayscale(.85);opacity:.7}.ucard.locked .utx b{color:#6b7591}
 .sheet .shx{position:sticky;top:0;float:left;z-index:3;width:44px;height:44px;margin:-4px -4px -44px 0;border-radius:50%;border:3px solid #ffc928;background:linear-gradient(#1f4fae,#0b2a6b);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #8a5a00,0 6px 12px rgba(0,0,0,.25);padding:0;transition:transform .14s}
-.sheet .shx:active{transform:scale(.96)}.sheet .shx .ic{width:20px;height:20px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
+.sheet .shx:active{transform:scale(.96)}.sheet .shx.shx-a{position:absolute;top:12px;left:12px;float:none;margin:0}.sheet .shx.shx-a:active{transform:scale(.96)}.sheet .shx .ic{width:20px;height:20px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
 .profhead .plv{position:absolute;right:-16px;bottom:-10px;width:42px;height:46px;font-size:17px}
 .pnamebox{display:flex;gap:8px;align-items:center;margin:4px 0 8px}.pnamebox input{flex:1;min-width:0;height:48px;border-radius:14px;border:3px solid #0b2a6b;padding:0 12px;font:800 18px 'Rubik',sans-serif;color:#0b2a6b;direction:rtl;text-align:right;background:#fff;-webkit-user-select:text;user-select:text}
 .pnamebox .pnsave{width:auto;margin:0;padding:10px 18px;font-size:18px}
@@ -1041,9 +1041,9 @@ export class Meta {
     } else if (!met) out.push({ label: `${r.icon} ${r.name} ${gw(r, 'רצה', 'רצתה', 'רצו')}: ${this.rgoal(r, c)}`, amount: 0, info: true, rider: true });
     this.addXp(xp);
     this.rollWeather(); // the next ride gets another sky
-    // the next passenger: a chosen one stays until the player succeeds with them; otherwise a new random one every ride,
-    // from those not satisfied yet in this city (any other one once all are)
-    if (met || !m.riderPicked) {
+    // the next passenger: a new random one after every ride (never the same one twice in a row),
+    // from those not satisfied yet in this city (any other one once all are). The player can still swipe to another before riding.
+    {
       const left = RIDERS.filter((x) => !cs.rd[x.id] && x.id !== r.id), pool = left.length ? left : RIDERS.filter((x) => x.id !== r.id);
       m.rider = pool[Math.floor(Math.random() * pool.length)].id; m.riderPicked = false;
     }
@@ -1661,7 +1661,7 @@ export class Meta {
   }
 
   // ---------- sheets ----------
-  openSheet(html, bind, scroll = false) { $('sheet').innerHTML = html; $('sheet').classList.toggle('scrolly', !!scroll); $('sheet').scrollTop = 0; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
+  openSheet(html, bind, scroll = false) { if (!/class="shx/.test(html)) html = `<button class="shx shx-a" aria-label="סגור"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>` + html; $('sheet').innerHTML = html; { const x = $('sheet').querySelector('.shx-a'); if (x) x.onclick = () => { this.sound.click(); this.closeSheet(); }; } $('sheet').classList.toggle('scrolly', !!scroll); $('sheet').scrollTop = 0; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
   sheetOpen() { return $('sheet') && $('sheet').classList.contains('on'); }
   closeSheet() { $('sheet') && $('sheet').classList.remove('on'); $('sheetBg') && $('sheetBg').classList.remove('on'); clearInterval(this.sheetTick); }
   openBiz(k) {
