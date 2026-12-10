@@ -30,6 +30,8 @@ export const BIZ = {
 };
 const BIZ_ORDER = ['shake', 'massage', 'stay', 'attr'];
 const LV_SCALE = [0.8, 0.9, 0.98, 1.06];
+// how big each kind of business stands next to the others: a street cart is smaller than a hotel or a tour office
+const BIZ_SIZE = { shake: 0.84, massage: 0.93, stay: 1.04, attr: 1.04 };
 // what each level actually is (shown in the business card); income = customers per hour x price where that applies
 const STORY = {
   bkk: {
@@ -193,7 +195,9 @@ export const UPGRADES = [
 export const xpFor = (l) => Math.round((80 * Math.pow(l, 1.5)) / 10) * 10; // XP to go from level l to l+1
 const RACE_XP = (g, stars) => 50 + Math.floor(Math.min(1, g.dist / g.stageLen) * 100) + stars * 50;
 const BUILD_XP = (cost) => Math.max(10, Math.round(cost / 250));
-const SKIP_STARS = (ms) => Math.max(1, Math.ceil(ms / (10 * MIN))); // 1 star per 10 minutes left
+const SKIP_STARS = (ms) => Math.max(2, Math.ceil(ms / (6 * MIN))); // 1 star per 6 minutes left (at least 2): finishing a long build is a real decision
+// extra build crews, bought once with stars: the 2nd costs 25, the 3rd 60 (3 at most)
+const CREW_COST = [0, 25, 60];
 
 export const CITIES = [
   { id: 'bkk', name: 'בנגקוק', street: 'רחוב קאו סאן', img: 'assets/city_bkk2.webp', pin: [0.5, 0.35], f: 1, ready: true, level: 1,
@@ -315,10 +319,10 @@ const CTA = {
 
 // goals on the city path: each pays XP and stars once
 const GOALS = [
-  { icon: '🛺', txt: (c) => `לסיים את ${c.street}`, xp: 150, stars: 3 },
-  { icon: '🏪', txt: () => 'לפתוח את כל ארבעת העסקים', xp: 400, stars: 6 },
-  { icon: '🎫', txt: () => 'לתפוס את כרטיס הזהב', xp: 250, stars: 5 },
-  { icon: '🧑‍🤝‍🧑', txt: () => `לרצות את כל ${RIDERS.length} הנוסעים`, xp: 600, stars: 10 },
+  { icon: '🛺', ic: 'flag', txt: (c) => `לסיים את ${c.street}`, done: (c) => `סיימת את ${c.street} עד הסוף!`, xp: 150, stars: 3 },
+  { icon: '🏪', ic: 'shop', txt: () => 'לפתוח את כל ארבעת העסקים', done: (c) => `פתחת את כל ארבעת העסקים ב${c.name}!`, xp: 400, stars: 6 },
+  { icon: '🎫', ic: 'ticket', txt: () => 'לתפוס את כרטיס הזהב', done: () => 'תפסת את כרטיס הזהב!', xp: 250, stars: 5 },
+  { icon: '🧑‍🤝‍🧑', ic: 'person', txt: () => `לרצות את כל ${RIDERS.length} הנוסעים`, done: (c) => `כל ${RIDERS.length} הנוסעים ב${c.name} מרוצים!`, xp: 600, stars: 10 },
 ];
 
 const CSS = `
@@ -339,10 +343,10 @@ body.cityload #pins .pin.tap{animation:pintap .5s ease-in-out infinite}
 .biz .sale{position:relative;display:flex;flex-direction:column;align-items:center;transform-origin:50% 100%;animation:sway 2.6s ease-in-out infinite}
 @keyframes sway{50%{transform:rotate(2.5deg)}}
 .biz .sale .post{position:absolute;bottom:-14px;width:7px;height:34px;background:linear-gradient(90deg,#6b3a17,#a0612d,#6b3a17);border-radius:3px;z-index:-1}
-.biz .sale .board{display:flex;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#fff,#f3eee4);border:3px solid #d62839;border-radius:8px;padding:3px 9px 4px;box-shadow:0 5px 0 rgba(0,0,0,.28),inset 0 0 0 2px #fff;white-space:nowrap;margin-bottom:16px}
-.biz .sale b{font:800 15px/1 'Rubik',sans-serif;letter-spacing:1.5px;color:#fff;background:#d62839;border-radius:4px;padding:3px 7px 2px;margin-top:-1px}
-.biz .sale .what{font:700 12px/1.2 'Rubik',sans-serif;color:var(--navy)}
-.biz .sale .pr{display:flex;align-items:center;gap:3px;font:800 15px/1 'Rubik',sans-serif;color:#1f8a4c}.biz .sale .pr.no{color:#b03a3a}
+.biz .sale .board{display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;border-radius:12px;padding:0 10px 5px;box-shadow:0 4px 0 #8a5a00,0 8px 14px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.22);white-space:nowrap;margin-bottom:16px}
+.biz .sale b{font:900 14px/1 'Rubik',sans-serif;letter-spacing:.5px;color:#fff;background:linear-gradient(180deg,#ff5d5d,#c81e2e);border:2px solid #ffc928;border-radius:7px;padding:4px 10px 3px;margin-top:-11px;box-shadow:0 2px 0 #7a0d16;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.biz .sale .what{font:700 12px/1.2 'Rubik',sans-serif;color:#fff;margin-top:2px}
+.biz .sale .pr{display:flex;align-items:center;gap:3px;font:900 15px/1 'Rubik',sans-serif;color:#ffd23f;text-shadow:0 1px 0 rgba(0,0,0,.4)}.biz .sale .pr.no{color:#c9d6ee}
 .biz .sale .pr i.bc{width:16px;height:16px;font-size:10px}
 .biz .sign{position:relative;margin-top:-14%;font:700 13px/1 'Rubik',sans-serif;white-space:nowrap;padding:4px 10px;border-radius:6px;letter-spacing:.3px;z-index:1}
 .biz .sign.s1{background:linear-gradient(180deg,#b97a45,#8a5229);color:#fff3dc;border:2px solid #5c3415;transform:rotate(-2deg);box-shadow:0 3px 0 rgba(0,0,0,.3)}
@@ -518,8 +522,11 @@ i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:no
 @keyframes capin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 #story .st-dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}#story .st-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}#story .st-dots i.on{background:var(--gold);width:22px;border-radius:5px}
 #story .st-go{margin:6px 0 0}
-.coach{display:none;width:max-content;max-width:none;margin:0 auto 6px;background:#ff2d55;color:#fff;font-weight:700;font-size:15px;padding:5px 12px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:bob2 .9s ease-in-out infinite;white-space:nowrap;pointer-events:none}
-.biz .coach{display:block;position:absolute;bottom:100%;left:50%;margin:0 0 4px;transform:translateX(-50%);animation:none;z-index:3}
+.coach{position:relative;display:none;width:max-content;max-width:none;margin:0 auto 12px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);color:#fff;font:800 15px/1.15 'Rubik',sans-serif;padding:8px 15px;border-radius:14px;border:3px solid #ffc928;box-shadow:0 4px 0 #8a5a00,0 8px 16px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.25);text-shadow:0 2px 0 rgba(0,0,0,.3);animation:bob2 .9s ease-in-out infinite;white-space:nowrap;pointer-events:none}
+.coach:after{content:'';position:absolute;left:50%;bottom:-10px;width:14px;height:14px;margin-left:-7px;background:#0b2a6b;border-right:3px solid #ffc928;border-bottom:3px solid #ffc928;transform:rotate(45deg);border-bottom-right-radius:3px}
+.biz .coach{display:block;position:absolute;bottom:100%;left:50%;margin:0 0 12px;transform:translateX(-50%);animation:none;z-index:4;white-space:normal;width:max-content;max-width:190px;text-align:center}
+.biz .coinb .coach{bottom:calc(100% + 10px);margin:0;font-size:14px;padding:6px 12px;animation:cbob 1.1s ease-in-out infinite}
+@keyframes cbob{50%{transform:translateX(-50%) translateY(-4px)}}
 /* guided tour: the screen dims, the part being explained is lit up in a gold frame, and the SIAM TOURS agent explains it */
 #tour{position:absolute;inset:0;z-index:40;direction:rtl}
 #tour .th{position:absolute;border-radius:18px;border:3px solid #ffd23f;box-shadow:0 0 0 2000px rgba(6,16,44,.74),0 0 22px 4px rgba(255,210,63,.75);transition:all .35s cubic-bezier(.3,1.2,.4,1);pointer-events:none;animation:thp 1.3s ease-in-out infinite}
@@ -543,6 +550,35 @@ i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:no
 #tour .dots i{width:7px;height:7px;border-radius:50%;background:rgba(11,42,107,.2)}
 #tour .dots i.on{background:#0b2a6b;width:18px;border-radius:4px}
 #tour .sk{flex:none;background:none;color:#7a86a0;font-weight:700;font-size:15px;padding:8px 6px;text-decoration:underline}
+#cele{position:absolute;inset:0;z-index:45;display:grid;place-items:center;direction:rtl;overflow:hidden}
+#cele.out{opacity:0;transition:opacity .25s}
+#cele .cbg{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(40,20,90,.55),rgba(6,16,44,.85))}
+#cele .ccard{position:relative;width:min(320px,86%);background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:4px solid #ffc928;border-radius:26px;padding:56px 18px 16px;text-align:center;color:#fff;box-shadow:0 8px 0 #8a5a00,0 20px 40px rgba(0,0,0,.5),inset 0 3px 0 rgba(255,255,255,.25);animation:ccin .6s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes ccin{from{opacity:0;transform:scale(.5) rotate(-4deg)}to{opacity:1;transform:none}}
+#cele .crays{position:absolute;left:50%;top:0;width:260px;height:260px;margin:-130px 0 0 -130px;background:repeating-conic-gradient(rgba(255,214,80,.35) 0 10deg,transparent 10deg 24deg);border-radius:50%;animation:crot 9s linear infinite;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
+@keyframes crot{to{transform:rotate(360deg)}}
+#cele .cico{position:absolute;left:50%;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc928 60%,#e09a00);border:4px solid #fff;box-shadow:0 6px 0 #8a5a00,0 0 30px rgba(255,210,63,.9);display:grid;place-items:center;animation:cpop .7s .2s cubic-bezier(.2,1.8,.4,1) both}
+#cele .cico .ic{width:58px;height:58px}
+@keyframes cpop{from{transform:scale(0)}to{transform:scale(1)}}
+#cele .ctit{font:900 30px/1.1 'Rubik',sans-serif;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#cele .csub{font:700 17px/1.35 'Rubik',sans-serif;margin:8px 4px 12px}
+#cele .cchips{display:flex;justify-content:center;gap:10px;margin-bottom:4px}
+#cele .cchip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:2px solid rgba(255,214,80,.7);border-radius:14px;padding:7px 12px;font:900 20px/1 'Rubik',sans-serif;color:#fff;animation:cpop .5s .5s cubic-bezier(.2,1.8,.4,1) both}
+#cele .cchip .ic{width:24px;height:24px}
+#cele .cok{margin:14px 0 2px}
+#cele .cf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:cfall linear forwards;pointer-events:none}
+@keyframes cfall{to{transform:translate(var(--x),720px) rotate(var(--r))}}
+/* the passenger carousel in the ride brief */
+.rcar{display:flex;align-items:center;justify-content:center;gap:6px;margin:-74px auto 0;touch-action:pan-y;user-select:none}
+.rcar .rc-m{position:relative}.rcar .rc-m .face.fb{margin:0 auto}
+.rcar .rc-m.sl{animation:rcsl .28s ease-out}.rcar .rc-m.sr{animation:rcsr .28s ease-out}
+@keyframes rcsl{from{transform:translateX(-46px) scale(.85);opacity:.3}}@keyframes rcsr{from{transform:translateX(46px) scale(.85);opacity:.3}}
+.rcar .rc-s{background:none;padding:0;border:0;opacity:.75;transform:translateY(26px);transition:transform .15s}
+.rcar .rc-s:active{transform:translateY(26px) scale(.92)}
+.rcar .rc-s .face.fm{width:56px;height:56px;box-shadow:0 0 0 3px #fff,0 0 0 5px #c9d6ee}
+.rcar .rc-ok{position:absolute;right:4px;bottom:4px;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}.rcar .rc-ok .ic{width:30px;height:30px}
+.rc-dots{display:flex;justify-content:center;gap:4px;margin:8px 0 2px}.rc-dots i{width:6px;height:6px;border-radius:50%;background:#d7dcea}.rc-dots i.d{background:#7fd6a0}.rc-dots i.on{background:#0b2a6b;width:16px;border-radius:4px}
+.rc-hint{margin:2px 0 0;font:600 12px 'Rubik',sans-serif;color:#7a86a0}
 #cityScr[data-ob="0"] #coachRide{display:block}
 #cityScr[data-ob="0"] #riderBox{display:none}
 /* the level circle stays visible from the start: it opens the menu (story, test mode, new game) */
@@ -681,9 +717,15 @@ export class Meta {
   }
   cityPending(city) { const mn = this.showMin(city); return BIZ_ORDER.reduce((a, k) => { const p = this.pending(city, k); return a + (p >= mn ? p : 0); }, 0); } // only what the city screen shows as bubbles
   upLevel(id) { return Math.max(0, Math.min(5, this.save.meta.up[id] | 0)); }
-  building() { // the one business currently under construction (one builder)
-    for (const c of CITIES) { const cs = this.cs(c.id); for (const k of BIZ_ORDER) if (cs.biz[k].bld) return { c, k, b: cs.biz[k] }; }
-    return null;
+  // every business under construction right now (one per build crew)
+  builds() { const out = []; for (const c of CITIES) { const cs = this.cs(c.id); for (const k of BIZ_ORDER) if (cs.biz[k].bld) out.push({ c, k, b: cs.biz[k] }); } return out; }
+  crews() { return this.save.meta.crews || 1; }
+  crewsBusy() { return this.builds().length >= this.crews(); }
+  buyCrew(k) {
+    const m = this.save.meta, n = this.crews(), cost = CREW_COST[n]; if (!cost || m.stars < cost) return;
+    m.stars -= cost; m.crews = n + 1; this.persist(); this.setBars(); this.sound.bigCoin && this.sound.bigCoin();
+    this.celebrate({ icon: 'build', title: 'צוות בנייה חדש!', sub: `עכשיו יש לך ${m.crews} צוותי בנייה. אפשר לבנות ${m.crews} עסקים במקביל.`, rewards: [] });
+    if (k) setTimeout(() => this.openBiz(k), 50);
   }
 
   // ---------- XP / level / stars ----------
@@ -702,7 +744,7 @@ export class Meta {
   }
   addXp(n) {
     const m = this.save.meta; m.xp += n; let up = 0;
-    while (m.xp >= xpFor(m.lvl)) { m.xp -= xpFor(m.lvl); m.lvl++; up++; m.stars += 3; }
+    while (m.xp >= xpFor(m.lvl)) { m.xp -= xpFor(m.lvl); m.lvl++; up++; m.stars += 2; }
     this.persist();
     if (up) { this.pendingLevel = m.lvl; this.showLevelUp(); }
     this.setBars();
@@ -761,17 +803,38 @@ export class Meta {
   ridersDone(c) { const cs = this.cs(c.id); return RIDERS.filter((r) => cs.rd[r.id]).length; }
   // before every ride: who is on board, what they want and what they pay, with a way to swap
   openBrief() {
-    const c = this.city(), cs = this.cs(c.id), r = this.rider(), done = cs.rd[r.id];
+    const c = this.city(), cs = this.cs(c.id), m = this.save.meta;
     if (this.obStage() === 0) { this.onRide(); return; } // the very first ride stays one tap
-    const tip = r.per ? r.note : `${fmt(Math.round(r.tip * c.f))} ฿`;
-    this.openSheet(`${riderFace(r, 'fb')}
-      <p class="line small" style="margin:0">${this.onWater() ? 'הנוסע שלך בשייט הזה · ' + SEA[c.id].btn : 'הנוסע שלך בנסיעה הזאת'}</p><h3>${r.name}</h3>
-      <div class="brief"><b>${gw(r, 'המשימה שלו', 'המשימה שלה', 'המשימה שלהם')}</b><span>${this.rgoal(r, c)}</span></div>
-      <div class="brief tipb"><b>${r.per ? 'הטיפ' : 'טיפ אם תצליח'}</b><span>${tip}</span></div>
+    let idx = Math.max(0, RIDERS.findIndex((x) => x.id === this.rider().id));
+    const at = (i) => this.rv(RIDERS[(i + RIDERS.length) % RIDERS.length]);
+    // the passenger carousel: the chosen one big in the middle, the neighbours small on each side; swipe or tap to change
+    this.openSheet(`<div class="rcar" id="rCar"><button class="rc-s" id="rcR" aria-label="הנוסע הקודם"></button><div class="rc-m" id="rcM"></div><button class="rc-s" id="rcL" aria-label="הנוסע הבא"></button></div>
+      <div class="rc-dots" id="rcDots"></div><p class="rc-hint">החלק או הקש על הצדדים כדי להחליף נוסע</p>
+      <h3 id="rcName"></h3>
+      <div class="brief"><b id="rcGoalH"></b><span id="rcGoal"></span></div>
+      <div class="brief tipb"><b id="rcTipH"></b><span id="rcTip"></span></div>
       <div class="brief"><b>מזג האוויר</b><span>${this.weather().label}</span></div>
-      ${done ? `<p class="line small">✅ כבר הצלחת ${gw(r, 'איתו', 'איתה', 'איתם')} כאן · אפשר שוב בשביל הטיפ</p>` : `<p class="line small">${this.ridersDone(c)}/${RIDERS.length} נוסעים מרוצים ב${c.name}</p>`}
-      <button class="big" id="bGo">${this.onWater() ? SEA[c.id].veh : c.veh || '🛺'} יאללה, יוצאים!</button><button class="alt" id="bSwap">🔄 החלף נוסע</button>`, () => {
-      $('bGo').onclick = () => { this.sound.click(); this.riderPicked = false; this.closeSheet(); setTimeout(() => this.onRide(), 220); };
+      <p class="line small" id="rcDone"></p>
+      <button class="big" id="bGo">${this.onWater() ? SEA[c.id].veh : c.veh || '🛺'} יאללה, יוצאים!</button><button class="alt" id="bSwap">כל הנוסעים</button>`, () => {
+      const draw = (dir) => {
+        const r = at(idx), done = cs.rd[r.id];
+        $('rcM').innerHTML = riderFace(r, 'fb') + (done ? '<span class="rc-ok"><i class="ic ic-check"></i></span>' : '');
+        $('rcR').innerHTML = riderFace(at(idx - 1), 'fm'); $('rcL').innerHTML = riderFace(at(idx + 1), 'fm');
+        if (dir) { const mm = $('rcM'); mm.classList.remove('sl', 'sr'); void mm.offsetWidth; mm.classList.add(dir > 0 ? 'sl' : 'sr'); }
+        $('rcDots').innerHTML = RIDERS.map((x, i) => `<i class="${i === (idx + RIDERS.length) % RIDERS.length ? 'on' : ''}${cs.rd[x.id] ? ' d' : ''}"></i>`).join('');
+        $('rcName').textContent = r.name;
+        $('rcGoalH').textContent = gw(r, 'המשימה שלו', 'המשימה שלה', 'המשימה שלהם'); $('rcGoal').textContent = this.rgoal(r, c);
+        $('rcTipH').textContent = r.per ? 'הטיפ' : 'טיפ אם תצליח'; $('rcTip').textContent = r.per ? r.note : `${fmt(Math.round(r.tip * c.f))} ฿`;
+        $('rcDone').innerHTML = done ? `כבר הצלחת ${gw(r, 'איתו', 'איתה', 'איתם')} כאן · אפשר שוב בשביל הטיפ` : `${this.ridersDone(c)}/${RIDERS.length} נוסעים מרוצים ב${c.name}`;
+      };
+      const go = (d) => { idx = (idx + d + RIDERS.length) % RIDERS.length; m.rider = RIDERS[idx].id; m.riderPicked = true; this.persist(); this.sound.click(); draw(d); this.renderCity(); };
+      $('rcL').onclick = () => go(1); $('rcR').onclick = () => go(-1);
+      let x0 = null; const car = $('rCar');
+      car.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+      car.addEventListener('pointerup', (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 35) go(dx < 0 ? 1 : -1); });
+      car.addEventListener('pointercancel', () => { x0 = null; });
+      draw(0);
+      $('bGo').onclick = () => { this.sound.click(); this.closeSheet(); setTimeout(() => this.onRide(), 220); };
       $('bSwap').onclick = () => { this.sound.click(); this.briefBack = true; this.closeSheet(); setTimeout(() => this.openRiders(), 280); };
     });
   }
@@ -782,7 +845,7 @@ export class Meta {
     const rows = RIDERS.map((r0) => this.rv(r0)).map((r) => `<button class="rrow${r.id === cur ? ' on' : ''}${cs.rd[r.id] ? ' done' : ''}" data-r="${r.id}">${riderFace(r, 'fm')}<span class="tx"><b>${r.name}</b>${this.rgoal(r, c)}</span><span class="tp">${cs.rd[r.id] ? '✅' : ''}${r.per ? r.note : fmt(Math.round(r.tip * c.f)) + ' ฿'}</span></button>`).join('');
     this.openSheet(`<h3>${this.onWater() ? 'מי עולה לסירה?' : 'מי עולה לטוק־טוק?'}</h3><p class="small">${ride ? 'בחר נוסע והנסיעה מתחילה · ' : ''}${this.ridersDone(c)}/${RIDERS.length} נוסעים מרוצים ב${c.name}</p><div class="rlist scroll">${rows}</div>`, () => {
       for (const b of document.querySelectorAll('.rrow')) b.onclick = () => {
-        this.sound.click(); this.save.meta.rider = b.dataset.r; this.persist(); this.closeSheet();
+        this.sound.click(); this.save.meta.rider = b.dataset.r; this.save.meta.riderPicked = true; this.persist(); this.closeSheet();
         if (ride) { this.riderPicked = false; this.renderCity(); setTimeout(() => this.onRide(), 260); return; }
         this.riderPicked = true; this.renderCity(); if (this.briefBack) { this.briefBack = false; setTimeout(() => this.openBrief(), 320); }
       };
@@ -826,10 +889,15 @@ export class Meta {
       const n = this.ridersDone(c);
       out.push({ label: `✅ ${r.name} ${gw(r, 'מרוצה', 'מרוצה', 'מרוצים')}! · ${n}/${RIDERS.length} נוסעים`, amount: 0, info: true, rider: true });
       if (n === RIDERS.length) this.claimGoal(c, 3, true);
-      const nx = RIDERS.find((x) => !cs.rd[x.id]); if (nx) m.rider = nx.id;
     } else if (!met) out.push({ label: `${r.icon} ${r.name} ${gw(r, 'רצה', 'רצתה', 'רצו')}: ${this.rgoal(r, c)}`, amount: 0, info: true, rider: true });
     this.addXp(xp);
     this.rollWeather(); // the next ride gets another sky
+    // the next passenger: a chosen one stays until the player succeeds with them; otherwise a new random one every ride,
+    // from those not satisfied yet in this city (any other one once all are)
+    if (met || !m.riderPicked) {
+      const left = RIDERS.filter((x) => !cs.rd[x.id] && x.id !== r.id), pool = left.length ? left : RIDERS.filter((x) => x.id !== r.id);
+      m.rider = pool[Math.floor(Math.random() * pool.length)].id; m.riderPicked = false;
+    }
     if (g.won) this.claimGoal(c, 0, true);
     if (g.goldGot) this.claimGoal(c, 2, true);
     return out;
@@ -838,8 +906,9 @@ export class Meta {
     const cs = this.cs(c.id); if (cs.goal[i]) return;
     cs.goal[i] = true; this.save.meta.stars += GOALS[i].stars; this.persist();
     this.addXp(GOALS[i].xp);
-    if (!quiet) this.toast(`🎯 ${GOALS[i].txt(c)} · +${GOALS[i].stars} ${STAR}`, 2400);
-    else (this.goalMsgs = this.goalMsgs || []).push(`✓ ${GOALS[i].txt(c)} · +${GOALS[i].stars} ${STAR}`);
+    const cel = { icon: GOALS[i].ic, title: 'משימה הושלמה!', sub: GOALS[i].done(c), rewards: [{ ic: 'star', v: `+${GOALS[i].stars}` }, { ic: 'medal', v: `+${GOALS[i].xp} XP` }] };
+    if (!quiet) setTimeout(() => this.celebrate(cel), 500);
+    else (this.goalMsgs = this.goalMsgs || []).push(cel);
   }
   checkGoals(c) { const cs = this.cs(c.id); if (BIZ_ORDER.every((k) => cs.biz[k].lv > 0)) this.claimGoal(c, 1); this.maybeCta(c); }
   maybeCta(c, landed) {
@@ -933,6 +1002,18 @@ export class Meta {
       c.style.marginLeft = dx + 'px';
     }
   }
+  // a reward moment: dimmed screen, a glowing gold card with the prize, confetti and a happy sound; stays until tapped.
+  // Takes one reward or a list (several shown one after another)
+  celebrate(list) {
+    const q = [].concat(list).filter(Boolean); if (!q.length) return;
+    const one = q.shift(), stage = $('stage'), d = document.createElement('div'); d.id = 'cele';
+    const chips = (one.rewards || []).map((r) => `<span class="cchip"><i class="ic ic-${r.ic}"></i><bdi dir="ltr">${r.v}</bdi></span>`).join('');
+    d.innerHTML = `<div class="cbg"></div><div class="ccard"><div class="crays"></div><div class="cico"><i class="ic ic-${one.icon || 'trophy'}"></i></div>
+      <div class="ctit">${one.title}</div><div class="csub">${one.sub || ''}</div>${chips ? `<div class="cchips">${chips}</div>` : ''}<button class="big cok">מעולה!</button></div>`;
+    for (let i = 0; i < 46; i++) { const f = document.createElement('i'); f.className = 'cf'; f.style.cssText = `left:${Math.random() * 100}%;background:${['#ffc928', '#ff5c7c', '#14c1b8', '#7dffb0', '#9b3df0', '#fff'][i % 6]};animation-delay:${Math.random() * 0.6}s;animation-duration:${1.8 + Math.random() * 1.4}s;--r:${Math.random() * 720 - 360}deg;--x:${Math.random() * 80 - 40}px`; d.appendChild(f); }
+    stage.appendChild(d); this.sound.stageUp && this.sound.stageUp(); this.sound.bigCoin && setTimeout(() => this.sound.bigCoin(), 350);
+    d.querySelector('.cok').onclick = (e) => { e.stopPropagation(); this.sound.click(); d.classList.add('out'); setTimeout(() => { d.remove(); if (q.length) this.celebrate(q); }, 250); };
+  }
   // ---------- guided tour ----------
   // what the tour can explain on the city screen; each group runs once, when its part of the screen first appears
   tourGroups() {
@@ -967,7 +1048,7 @@ export class Meta {
     let tries = 0;
     const go = () => {
       if (this.screen !== 'city' || document.body.dataset.screen !== 'cityScr') return;
-      const st = $('story'), busy = (st && !st.classList.contains('out') && st.offsetParent !== null) || this.sheetOpen() || $('tour') || document.querySelector('#stage .overlay.on:not(#cityScr):not(#world)');
+      const st = $('story'), busy = (st && !st.classList.contains('out') && st.offsetParent !== null) || this.sheetOpen() || $('tour') || $('cele') || document.querySelector('#stage .overlay.on:not(#cityScr):not(#world)');
       if (busy) { if (++tries < 40) this._tourT = setTimeout(go, 700); return; }
       const seen = this.save.meta.tour || (this.save.meta.tour = {});
       const groups = this.tourGroups().filter((g) => g.on && (force || !seen[g.key]));
@@ -1034,8 +1115,7 @@ export class Meta {
   tickAll() {
     const sc = document.body.dataset.screen; if (sc !== 'world' && sc !== 'cityScr') return;
     // finish constructions whose time is up
-    const bl = this.building();
-    if (bl && Date.now() >= bl.b.bld.end) this.finishBuild(bl.c, bl.k);
+    for (const bl of this.builds()) if (Date.now() >= bl.b.bld.end) this.finishBuild(bl.c, bl.k);
     if (sc === 'cityScr') this.renderLive();
   }
 
@@ -1207,7 +1287,7 @@ export class Meta {
       if (SEA[c.id]) { $('seaBtn').querySelector('b').textContent = CARD[c.id] ? CARD[c.id][1] : SEA[c.id].name; $('seaBtn').querySelector('.art').style.backgroundImage = `url(assets/card_${c.id}_sea.webp)`; } }
     this.setupPan();
     this.renderCity();
-    if (this.goalMsgs && this.goalMsgs.length) { const g = this.goalMsgs.splice(0); setTimeout(() => this.toast(g[0], 2400), 300); }
+    if (this.goalMsgs && this.goalMsgs.length) { const g = this.goalMsgs.splice(0); setTimeout(() => this.celebrate(g), 500); }
     const cs = this.cs(c.id);
     if (this.hasAgent(c) && !cs.agent) { cs.agent = 1; this.persist(); setTimeout(() => this.agentIntro(c), 500); } // the agent's welcome takes this visit's SIAM TOURS moment
     else this.maybeCta(c);
@@ -1322,6 +1402,8 @@ export class Meta {
   // businesses: icon, level dots / price / construction timer, coin bubble (refreshed every second)
   renderLive() {
     const c = this.city(), cs = this.cs(c.id), now = Date.now();
+    // the 'tap to collect' hint, until the first collection: one business only, the first with money waiting
+    const hintK = this.save.meta.collected1 ? null : BIZ_ORDER.find((k) => cs.biz[k].lv && !cs.biz[k].bld && this.pending(c, k) >= this.showMin(c));
     for (const e of $('cityItems').querySelectorAll('.biz')) {
       const k = e.dataset.k, b = cs.biz[k], p = this.pending(c, k), full = b.lv && now - b.t >= CAP_H * HOUR;
       const nextCost = b.lv < 4 ? this.cost(c, k, b.lv + 1) : 0, vip = this.vip && this.vip.k === k && !b.bld;
@@ -1337,23 +1419,24 @@ export class Meta {
         const ok = this.save.wallet >= nextCost;
         state = `lot|${ok}|${this.obStage()}`;
         e.className = 'biz no';
-        const coach = this.obStage() === 1 && k === 'shake' ? '<span class="coach">👇 פתח את העסק הראשון שלך</span>' : '';
+        const coach = this.obStage() === 1 && k === 'shake' ? '<span class="coach">פתח כאן את העסק הראשון שלך</span>' : '';
         inner = coach + `<span class="lot"><span class="sale"><span class="post"></span><span class="board"><b>למכירה</b><span class="what">${this.bizIcon(c, k)} ${signText(c, k, 1) || this.bizName(c, k, 1)}</span><span class="pr ${ok ? '' : 'no'}">${COIN}${fmt(nextCost)}</span></span></span></span>`;
       } else {
-        state = `${b.lv}|${p}|${full}|${vip}`;
+        state = `${b.lv}|${p}|${full}|${vip}|${k === hintK}`;
         e.className = 'biz' + (this.popK === k ? ' pop' : '');
         inner = (c.sprites ? `<img class="spr" src="${this.spr(c, k, b.lv)}" alt="">` : `<span class="b">${this.bizIcon(c, k)}</span>`)
           // the income bubble sits on the corner of the business's own name sign, so a tall building never pushes it
           // under the top bar or onto a neighbour's sign
-          + `<span class="under"><span class="srow">${this.sign(c, k, b.lv) || '<span class="sign0"></span>'}${vip ? '<span class="vip" data-vip="1">⭐</span>' : p >= this.showMin(c) ? `<span class="coinb${full ? ' full' : ''}" data-col="1">${COIN}${fmt(p)}</span>` : ''}</span>`
+          + `<span class="under"><span class="srow">${this.sign(c, k, b.lv) || '<span class="sign0"></span>'}${vip ? '<span class="vip" data-vip="1">⭐</span>' : p >= this.showMin(c) ? `<span class="coinb${full ? ' full' : ''}" data-col="1">${COIN}${fmt(p)}${k === hintK ? '<span class="coach">הקש כאן לאסוף</span>' : ''}</span>` : ''}</span>`
           + `<span class="lv">${[1, 2, 3, 4].map((i) => `<span class="${i <= b.lv ? 'on' : ''}"></span>`).join('')}</span></span>`
-          + (p >= this.showMin(c) && !this.save.meta.collected1 ? '<span class="coach" style="bottom:auto;top:-62px">👇 הקש לאסוף את הכסף</span>' : '');
+
       }
       // bigger levels stand bigger on their plot
       // a built place stands with the centre of its base on the centre of its circle, and its base about fills the circle
       const an = c.sprites && (b.bld || b.lv) ? BIZ_ANCH[b.bld ? 'bld' : `${c.id}_${k}${b.lv}`] : null;
       if (an) {
-        const tw = b.bld ? 30 : [30, 31.5, 33, 34.5][b.lv - 1];
+        const sp = c.spots[k], depth = 1.04 - 0.12 * Math.max(0, Math.min(1, (sp[1] - 0.26) / 0.55));
+        const tw = (b.bld ? 30 : [30, 31.5, 33, 34.5][b.lv - 1]) * (b.bld ? 1 : BIZ_SIZE[k] || 1) * depth;
         e.style.width = Math.min(tw / an[2], tw * 1.25).toFixed(1) + '%';
         e.style.transform = `translate(${(-an[0] * 100).toFixed(1)}%,${(-an[1] * 100).toFixed(1)}%)`;
       } else {
@@ -1395,12 +1478,12 @@ export class Meta {
   startBuild(k) {
     const c = this.city(), b = this.cs(c.id).biz[k], nx = b.lv + 1; if (nx > 4 || b.bld) return;
     const cost = this.cost(c, k, nx); if (this.save.wallet < cost) return;
-    if (this.building()) { this.toast('צוות הבנייה עסוק. חכה או סיים בכוכבים'); return; }
+    if (this.crewsBusy()) { this.toast('כל צוותי הבנייה עסוקים'); return; }
     if (b.lv) { this.save.wallet += this.takePending(c, k); } // bank what was waiting
     this.save.wallet -= cost; b.bld = { to: nx, end: Date.now() + this.buildMs(k, nx), cost };
     this.persist(); this.sound.click(); track.biz();
     this.closeSheet(); this.setBars(); this.renderLive();
-    this.toast(`🏗️ הבנייה התחילה · ${tfmt(this.buildMs(k, nx))}`);
+    this.toast(`הבנייה התחילה · ${tfmt(this.buildMs(k, nx))}`);
   }
   finishBuild(c, k) {
     const b = this.cs(c.id).biz[k]; if (!b.bld) return;
@@ -1443,7 +1526,7 @@ export class Meta {
       return;
     }
     const cost = nx <= 4 ? this.cost(c, k, nx) : 0, can = nx <= 4 && this.save.wallet >= cost;
-    const p = this.pending(c, k), cap = this.rate(c, k, lv) * CAP_H, busy = this.building();
+    const p = this.pending(c, k), cap = this.rate(c, k, lv) * CAP_H, busy = this.crewsBusy(), crewCost = CREW_COST[this.crews()];
     const body = lv
       ? `<p class="line small" style="margin:2px 6px 6px">${story(c, k, lv)}</p>
          <p class="line">מכניס <b>${fmt(this.rate(c, k, lv))} ฿</b> לשעה</p>
@@ -1453,12 +1536,13 @@ export class Meta {
     const next = nx <= 4 ? `<p class="small">זמן בנייה ${tfmt(this.buildMs(k, nx))} · ${BUILD_XP(cost)} XP</p>` : '';
     const btn = nx <= 4
       ? `<button class="big" id="bBuy" ${can && !busy ? '' : 'disabled'}>${lv ? 'שדרוג ל' + this.bizName(c, k, nx) : 'בנייה'} · ${COIN}${fmt(cost)}</button>
-         ${busy ? '<p class="small">צוות הבנייה עסוק בעסק אחר</p>' : can ? '' : `<p class="small">חסרים ${fmt(cost - this.save.wallet)} ฿</p>`}`
+         ${busy ? `<p class="small">${this.crews() > 1 ? `כל ${this.crews()} צוותי הבנייה עסוקים` : 'צוות הבנייה עסוק בעסק אחר'}</p>${crewCost ? `<button class="alt" id="bCrew" ${this.save.meta.stars >= crewCost ? '' : 'disabled'}>צוות בנייה נוסף · ${crewCost} ${STAR}</button><p class="small">צוות נוסף נשאר שלך לתמיד ובונה במקביל${this.save.meta.stars >= crewCost ? '' : ` · חסרים ${crewCost - this.save.meta.stars} ${STAR}`}</p>` : ''}` : can ? '' : `<p class="small">חסרים ${fmt(cost - this.save.wallet)} ฿</p>`}`
       : '<p class="line"><b>רמה מקסימלית!</b></p>';
     const head = c.sprites ? `<img class="sprbig" src="${this.spr(c, k, Math.max(1, lv))}" alt="">` : `<div class="em">${this.bizIcon(c, k)}</div>`;
     const prev = lv && nx <= 4 ? `<div class="nextbox">${c.sprites ? `<img src="${this.spr(c, k, nx)}" alt="">` : ''}<div><b>ברמה הבאה: ${this.bizName(c, k, nx)}</b><span>${story(c, k, nx)}</span><em>${fmt(this.rate(c, k, nx))} ฿ לשעה</em></div></div>` : '';
     this.openSheet(`${head}<h3>${this.bizName(c, k, Math.max(1, lv))}</h3>${body}${prev}${next}${btn}`, () => {
       const bb = $('bBuy'); if (bb) bb.onclick = () => this.startBuild(k);
+      const bc = $('bCrew'); if (bc) bc.onclick = () => { this.closeSheet(); this.buyCrew(k); };
     });
   }
   openGoals() {
