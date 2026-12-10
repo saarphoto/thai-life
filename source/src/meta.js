@@ -567,7 +567,7 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .brow .big{margin:0}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--cream);border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 16px);box-shadow:0 -10px 40px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,1.2,.4,1);text-align:center;direction:rtl}
 /* a closed sheet is also hidden, so a big face or picture sticking out of its top edge never stays on screen */
-.sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet.scrolly{max-height:calc(100% - env(safe-area-inset-top,0px) - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sheet{visibility:hidden;transition:transform .28s cubic-bezier(.2,1.2,.4,1),visibility 0s linear .3s}
 .sheet.on{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,1.2,.4,1),visibility 0s}
 .sheetbg{position:absolute;inset:0;z-index:5;background:rgba(11,42,107,.35);display:none}.sheetbg.on{display:block}
@@ -672,7 +672,10 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 #cele .cf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:cfall linear forwards;pointer-events:none}
 @keyframes cfall{to{transform:translate(var(--x),720px) rotate(var(--r))}}
 /* the passenger carousel in the ride brief */
-.rcar{display:flex;align-items:center;justify-content:center;gap:6px;margin:-74px auto 0;touch-action:pan-y;user-select:none}
+.rcar{position:relative;height:150px;margin:-74px -18px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:visible}
+.rcar .rci{position:absolute;left:50%;top:0;width:150px;height:150px;margin-left:-75px;will-change:transform;cursor:pointer}
+.rcar img{pointer-events:none;-webkit-user-drag:none;user-select:none}.rcar .rci .face.fb{margin:0}.rcar .rci:not(.mid) .face.fb{box-shadow:0 0 0 7px #fff,0 0 0 12px #c9d6ee}
+.rcar .rci:not(.mid) .rc-ok{opacity:0}
 .rcar .rc-m{position:relative}.rcar .rc-m .face.fb{margin:0 auto}
 .rcar .rc-m.sl{animation:rcsl .28s ease-out}.rcar .rc-m.sr{animation:rcsr .28s ease-out}
 @keyframes rcsl{from{transform:translateX(-46px) scale(.85);opacity:.3}}@keyframes rcsr{from{transform:translateX(46px) scale(.85);opacity:.3}}
@@ -912,7 +915,7 @@ export class Meta {
     let idx = Math.max(0, RIDERS.findIndex((x) => x.id === this.rider().id));
     const at = (i) => this.rv(RIDERS[(i + RIDERS.length) % RIDERS.length]);
     // the passenger carousel: the chosen one big in the middle, the neighbours small on each side; swipe or tap to change
-    this.openSheet(`<div class="rcar" id="rCar"><button class="rc-s" id="rcR" aria-label="הנוסע הקודם"></button><div class="rc-m" id="rcM"></div><button class="rc-s" id="rcL" aria-label="הנוסע הבא"></button></div>
+    this.openSheet(`<div class="rcar" id="rCar">${RIDERS.map((x, i) => `<div class="rci" data-i="${i}">${riderFace(at(i), 'fb')}${cs.rd[x.id] ? '<span class="rc-ok"><i class="ic ic-check"></i></span>' : ''}</div>`).join('')}</div>
       <div class="rc-dots" id="rcDots"></div><p class="rc-hint">החלק או הקש על הצדדים כדי להחליף נוסע</p>
       <h3 id="rcName"></h3>
       <div class="brief"><b id="rcGoalH"></b><span id="rcGoal"></span></div>
@@ -920,24 +923,60 @@ export class Meta {
       <div class="brief"><b>מזג האוויר</b><span>${this.weather().label}</span></div>
       <p class="line small" id="rcDone"></p>
       <button class="big" id="bGo">${this.onWater() ? SEA[c.id].veh : c.veh || '🛺'} יאללה, יוצאים!</button><button class="alt" id="bSwap">כל הנוסעים</button>`, () => {
-      const draw = (dir) => {
-        const r = at(idx), done = cs.rd[r.id];
-        $('rcM').innerHTML = riderFace(r, 'fb') + (done ? '<span class="rc-ok"><i class="ic ic-check"></i></span>' : '');
-        $('rcR').innerHTML = riderFace(at(idx - 1), 'fm'); $('rcL').innerHTML = riderFace(at(idx + 1), 'fm');
-        if (dir) { const mm = $('rcM'); mm.classList.remove('sl', 'sr'); void mm.offsetWidth; mm.classList.add(dir > 0 ? 'sl' : 'sr'); }
-        $('rcDots').innerHTML = RIDERS.map((x, i) => `<i class="${i === (idx + RIDERS.length) % RIDERS.length ? 'on' : ''}${cs.rd[x.id] ? ' d' : ''}"></i>`).join('');
+      // a real carousel: every face sits on one strip that follows the finger and glides to the next passenger
+      const N = RIDERS.length, SP = 108, items = [...$('rCar').querySelectorAll('.rci')], wrap = (v) => ((v % N) + N) % N;
+      let pos = idx, shown = -1, anim = 0;
+      const info = (i) => {
+        if (i === shown) return; shown = i;
+        const r = at(i), done = cs.rd[r.id];
+        $('rcDots').innerHTML = RIDERS.map((x, k) => `<i class="${k === i ? 'on' : ''}${cs.rd[x.id] ? ' d' : ''}"></i>`).join('');
         $('rcName').textContent = r.name;
         $('rcGoalH').textContent = gw(r, 'המשימה שלו', 'המשימה שלה', 'המשימה שלהם'); $('rcGoal').textContent = this.rgoal(r, c);
         $('rcTipH').textContent = r.per ? 'הטיפ' : 'טיפ אם תצליח'; $('rcTip').textContent = r.per ? r.note : `${fmt(Math.round(r.tip * c.f))} ฿`;
         $('rcDone').innerHTML = done ? `כבר הצלחת ${gw(r, 'איתו', 'איתה', 'איתם')} כאן · אפשר שוב בשביל הטיפ` : `${this.ridersDone(c)}/${RIDERS.length} נוסעים מרוצים ב${c.name}`;
       };
-      const go = (d) => { idx = (idx + d + RIDERS.length) % RIDERS.length; m.rider = RIDERS[idx].id; m.riderPicked = true; this.persist(); this.sound.click(); draw(d); this.renderCity(); };
-      $('rcL').onclick = () => go(1); $('rcR').onclick = () => go(-1);
-      let x0 = null; const car = $('rCar');
-      car.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
-      car.addEventListener('pointerup', (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 35) go(dx < 0 ? 1 : -1); });
-      car.addEventListener('pointercancel', () => { x0 = null; });
-      draw(0);
+      const lay = () => {
+        items.forEach((el, i) => {
+          const o = wrap(i - pos + N / 2) - N / 2, a = Math.abs(o); // signed distance from the middle, the short way round
+          const sc = a < 1 ? 1 - 0.62 * a : Math.max(0.2, 0.38 - 0.12 * (a - 1));
+          const x = a < 1 ? o * SP : Math.sign(o) * (SP + (a - 1) * 46); // RTL: the next passenger waits on the left
+          el.style.transform = `translateX(${-x}px) translateY(${26 * Math.min(1, a)}px) scale(${sc})`;
+          el.style.opacity = a < 1 ? 1 - 0.25 * a : Math.max(0, 0.75 * (2 - a));
+          el.style.zIndex = String(100 - Math.round(a * 10));
+          el.classList.toggle('mid', a < 0.5);
+        });
+        info(wrap(Math.round(pos)));
+      };
+      const glide = (to) => {
+        cancelAnimationFrame(anim);
+        const from = pos, t0 = performance.now(), dur = 240;
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+          pos = from + (to - from) * e; lay();
+          if (k < 1) { anim = requestAnimationFrame(step); return; }
+          pos = to; const ni = wrap(Math.round(to));
+          if (ni !== idx) { idx = ni; m.rider = RIDERS[idx].id; m.riderPicked = true; this.persist(); this.renderCity(); }
+        };
+        if (to !== from) this.sound.click();
+        anim = requestAnimationFrame(step);
+      };
+      let x0 = null, p0 = 0, moved = 0; const car = $('rCar');
+      car.addEventListener('pointerdown', (e) => { e.stopPropagation(); cancelAnimationFrame(anim); x0 = e.clientX; p0 = pos; moved = 0; try { car.setPointerCapture(e.pointerId); } catch (er) {} });
+      car.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0; moved = Math.max(moved, Math.abs(dx)); pos = p0 + dx / SP; lay(); });
+      const up = (e) => {
+        if (x0 == null) return; const dx = e.clientX - x0; x0 = null;
+        if (moved < 8) { // a tap: a side face comes to the middle
+          const hit = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest && n.closest('.rci')).find(Boolean);
+          if (hit) { const o = wrap(+hit.dataset.i - Math.round(p0) + N / 2) - N / 2; if (o) { glide(Math.round(p0) + o); return; } }
+          glide(Math.round(p0)); return;
+        }
+        let to = Math.round(pos); if (to === Math.round(p0) && Math.abs(dx) > 30) to += dx > 0 ? 1 : -1; // a short flick still moves one
+        glide(to);
+      };
+      car.addEventListener('pointerup', up);
+      car.addEventListener('dragstart', (e) => e.preventDefault());
+      car.addEventListener('pointercancel', () => { if (x0 == null) return; x0 = null; glide(Math.round(pos)); });
+      lay();
       $('bGo').onclick = () => { this.sound.click(); this.closeSheet(); setTimeout(() => this.onRide(), 220); };
       $('bSwap').onclick = () => { this.sound.click(); this.briefBack = true; this.closeSheet(); setTimeout(() => this.openRiders(), 280); };
     });
@@ -1616,7 +1655,7 @@ export class Meta {
   }
 
   // ---------- sheets ----------
-  openSheet(html, bind) { $('sheet').innerHTML = html; $('sheet').scrollTop = 0; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
+  openSheet(html, bind, scroll = false) { $('sheet').innerHTML = html; $('sheet').classList.toggle('scrolly', !!scroll); $('sheet').scrollTop = 0; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
   sheetOpen() { return $('sheet') && $('sheet').classList.contains('on'); }
   closeSheet() { $('sheet') && $('sheet').classList.remove('on'); $('sheetBg') && $('sheetBg').classList.remove('on'); clearInterval(this.sheetTick); }
   openBiz(k) {
@@ -1810,7 +1849,7 @@ export class Meta {
         try { window.__resetting = true; window.renderer && window.renderer.dispose(); window.renderer && window.renderer.forceContextLoss(); } catch (e) {} // hand the phone's graphics memory back before the reload
         setTimeout(() => location.reload(), 150);
       };
-    });
+    }, true);
   }
   openUpgrades() {
     const m = this.save.meta;
