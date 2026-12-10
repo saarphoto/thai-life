@@ -253,7 +253,7 @@ const RIDERS = [
   { id: 'gold', icon: '💰', name: 'צייד הזהב', goal: 'לאסוף את כל מטבעות הזהב הגדולים שבדרך', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבדרך`, tip: 12000, met: (g) => g.won && g.bigMissed === 0 && g.bigCoins > 0, pay: () => 1 },
   { id: 'acro', icon: '🤹', name: 'האקרובטית', sx: 'f', goal: 'לקפוץ מ־10 רמפות בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות בנסיעה אחת`, tip: 8000, met: (g) => g.rampJumps >= 10, pay: () => 1 },
   { id: 'vip', icon: '😎', name: 'נוסע VIP', goal: 'לאסוף 150 מטבעות ברצף בלי להתנגש', did: () => 'אספת 150 מטבעות ברצף בלי להתנגש', tip: 9000, met: (g) => (g.maxChain || 0) >= 150, pay: () => 1 },
-  { id: 'honey', icon: '💑', name: 'הזוג בירח הדבש', sx: 'p', rain: true, goal: (c) => (c && c.id === 'bkk' ? 'נסיעה רומנטית בגשם, עד סוף הרחוב בלי אף התנגשות' : 'להגיע לסוף הרחוב בלי אף התנגשות'), did: (g) => (g.rain ? 'עברת את כל הגשם בלי אף התנגשות' : 'הגעת לסוף הרחוב בלי אף התנגשות'), tip: 8000, met: (g) => g.won && g.hitsTaken === 0, pay: () => 1 },
+  { id: 'honey', icon: '💑', name: 'הזוג בירח הדבש', sx: 'p', rain: true, goal: (c) => (c && c.id === 'bkk' ? 'נסיעה רומנטית בגשם, עד סוף הרחוב בלי אף התנגשות' : 'להגיע לסוף הרחוב בלי אף התנגשות'), did: (g) => (g.rain ? 'עברת את כל הגשם בלי אף התנגשות' : 'הגעת לסוף הרחוב בלי אף התנגשות'), tip: 15000, met: (g) => g.won && g.hitsTaken === 0, pay: () => 1 },
 ];
 // the road routes that are not streets: the same passengers in beach words (Koh Samui) and jungle words (Chiang Mai)
 const BEACH_RIDERS = {

@@ -545,7 +545,8 @@ async function boot() {
     const cid = meta.rideCity();
     if (cityOn !== cid) { meta.toast('טוען את ' + ((CITY_ART[cid] || {}).street || meta.city(cid).name) + '…', 1500); await applyCity(cid); if (warmed[cid] === 'done') warmed[cid] = false; } // a city switch empties the obstacle pools: fill them again
     sound.init(); sound.setMuted(save.muted); sound.click();
-    try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (er) {} // where the phone allows it; otherwise the turn-your-phone screen covers landscape
+    const lockP = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (er) {} }; // where the phone allows it (an installed app); otherwise the turn-your-phone screen covers landscape
+    lockP(); document.addEventListener('visibilitychange', () => { if (!document.hidden) lockP(); });
     game.mods = meta.mods(); ui.moneyStep = game.moneyStep(); ui.lastEarn = null;
     { const e = document.querySelector('#goldFx em'); if (e) e.textContent = '+' + Math.round(10000 * game.mods.cash).toLocaleString('en-US') + ' ฿'; }
     ui.show(null); ui.setMaxHearts(game.mods.hearts); ui.setHearts(game.mods.hearts); ui.setEarnings(0); ui.setDistance(0);
