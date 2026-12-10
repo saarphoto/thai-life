@@ -30,6 +30,7 @@ export class Input {
 
     const map = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'brake', KeyS: 'brake', KeyP: 'pause', Escape: 'pause' };
     window.addEventListener('keydown', (e) => {
+      const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return; // typing in a field is not a game control
       const a = map[e.code];
       if (!a) { if (e.code === 'Enter') this.on('enter'); return; }
       e.preventDefault();

@@ -1705,7 +1705,8 @@ export class Meta {
       <button class="alt" id="lNew" style="border-color:#d43a5a;color:#d43a5a;box-shadow:0 4px 0 #d43a5a">משחק חדש מההתחלה</button>
       <button class="alt" id="lOk">סגור</button>`, () => {
       $('lOk').onclick = () => this.closeSheet();
-      $('pSave').onclick = () => { const v = $('pName').value.trim().slice(0, 14); m.pname = v || 'המטייל'; this.persist(); this.setBars(); this.sound.click(); this.toast('השם נשמר'); };
+      $('pSave').onclick = () => { const v = $('pName').value.replace(/\s+/g, ' ').trim().slice(0, 14); m.pname = v || 'המטייל'; $('pName').blur(); this.persist(); this.setBars(); this.sound.click(); this.closeSheet(); this.toast('השם נשמר'); };
+      $('pName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('pSave').click(); } };
       for (const b of document.querySelectorAll('.avpick')) b.onclick = () => { m.avatar = b.dataset.av; this.persist(); this.setBars(); this.sound.click(); this.openLevel(); };
       // test mode is hidden from players: five taps on the medal show or hide the test buttons (remembered on this device)
       let taps = 0; $('lEm').onclick = () => { if (++taps < 5) return; taps = 0; const on = $('lTools').style.display === 'none'; $('lTools').style.display = on ? 'flex' : 'none'; $('lTest').style.display = 'none'; try { localStorage.setItem('tl_test', on ? '1' : '0'); } catch (e) {} this.toast(on ? '🧪 מצב בדיקה פעיל' : 'מצב בדיקה כבוי', 1400); };
