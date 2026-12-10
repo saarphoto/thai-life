@@ -1,0 +1,1453 @@
+// Meta-game: Thailand map, city maps, businesses (with build timers and passive income), player level (XP),
+// stars as the second currency, run upgrades, passengers, goals and flights between cities.
+import { writeSave } from './storage.js';
+import { track, summary } from './analytics.js';
+import { MapFx } from './mapfx.js';
+import { BIZ_ANCH } from './bizanch.js';
+
+const $ = (id) => document.getElementById(id);
+// a passenger's portrait (assets/rider_<id>.webp, happy version rider_<id>_h.webp); the emoji shows if the picture is missing
+// he / she / they: the passenger's wording in Hebrew
+const gw = (r, m, f, p) => (r.sx === 'f' ? f : r.sx === 'p' ? p : m);
+// mood: '' regular, 'h' happy, 's' disappointed (a missing mood picture falls back to the regular one, then to the emoji)
+export const riderFace = (r, cls = '', mood = '') =>
+  `<span class="face ${cls}${mood === 's' ? ' sad' : ''}"><img src="assets/rider_${r.id}${mood ? '_' + mood : ''}.webp" alt="" onerror="if(!this.dataset.f&&${mood ? 1 : 0}){this.dataset.f=1;this.src='assets/rider_${r.id}.webp'}else this.parentNode.classList.add('noimg')"><i>${r.icon}</i></span>`;
+const GAME_URL = 'https://claude.ai/artifact/L3EytDNqqeCCQgejmhZrHV';
+const fmt = (n) => Math.floor(n).toLocaleString('en-US');
+const MIN = 60 * 1000, HOUR = 60 * MIN;
+const CAP_H = 6;                 // a business holds at most 6 hours of income, so players come back to collect
+const COIN = '<i class="bc">฿</i>';
+const STAR = '<i class="st">★</i>';
+const tfmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+
+// ---------- economy (Bangkok prices; each city multiplies by its factor f) ----------
+// cost = price of each level, rate = baht per hour, build = minutes to build that level
+export const BIZ = {
+  shake:   { icon: '🥤', names: ['עגלת שייקים', 'דוכן שייקים', 'בר שייקים', 'רשת שייקים'], cost: [10000, 25000, 60000, 140000], rate: [1000, 2200, 4800, 10000], build: [2, 20, 60, 240], boost: (l) => `טורבו ארוך יותר ב־${(l * 0.5).toFixed(1)} שניות` },
+  massage: { icon: '💆', names: ['מזרן מסאז׳', 'מכון מסאז׳', 'מכון מפואר', 'ספא יוקרתי'], cost: [30000, 75000, 170000, 380000], rate: [2500, 5500, 11500, 24000], build: [10, 45, 120, 360], boost: () => 'לב נוסף בכל נסיעה' },
+  stay:    { icon: '🏨', names: ['אכסניה', 'מלון 3 כוכבים', 'מלון 4 כוכבים', 'מלון 5 כוכבים'], cost: [60000, 150000, 350000, 800000], rate: [4500, 10000, 22000, 48000], build: [20, 90, 240, 720], boost: () => 'בונוס אורחים בסוף כל נסיעה' },
+  attr:    { icon: '⛵', names: ['', '', '', ''], cost: [50000, 120000, 280000, 600000], rate: [3500, 8000, 18000, 38000], build: [15, 60, 180, 480], boost: () => 'בונוס סיום גדול יותר' },
+};
+const BIZ_ORDER = ['shake', 'massage', 'stay', 'attr'];
+const LV_SCALE = [0.8, 0.9, 0.98, 1.06];
+// what each level actually is (shown in the business card); income = customers per hour x price where that applies
+const STORY = {
+  bkk: {
+    shake: ['עגלה עם מחבת ווק אחת. אתה מבשל לבד, צלחת אחרי צלחת.',
+      'דוכן קבוע עם שני ווקים ושלושה שרפרפים. תור קטן כל ערב.',
+      'מסעדת רחוב עם מטבח פתוח, ארבעה שולחנות ושני טבחים.',
+      'מסעדת הפאד תאי הכי מפורסמת בקאו סאן. תור עד סוף הרחוב.'],
+    massage: ['מזרן אחד על המדרכה וצל מעלי דקל. מטפלת אחת, לקוח אחד בשעה.',
+      'חדר קטן עם שני מזרנים ווילון. שתי מטפלות, שני לקוחות בשעה.',
+      'מכון בסגנון תאילנדי עם ארבעה חדרי טיפול. ארבעה לקוחות בשעה.',
+      'ספא יוקרה עם בריכת אדים ושמנים ריחניים. שמונה חדרי טיפול.'],
+    stay: ['חדר משותף עם 6 מיטות קומתיים, מקלחת אחת ומאוורר. זול, אבל התרמילאים אוהבים.',
+      'מלון פשוט ונקי: 12 חדרים עם מזגן ומקלחת פרטית.',
+      'מלון מודרני עם 30 חדרים ובר על הגג.',
+      'מגדל יוקרה על הנהר: 80 סוויטות, בריכת אינסוף ושירות של מלכים.'],
+    attr: ['טוק־טוק אחד וסיור במקדש הסמוך. שני תיירים בכל סיור.',
+      'דוכן הזמנות קטן ושני טוק־טוקים. סיור מקדשים ושוק.',
+      'משרד סיורים עם מיניבוסים: מקדשים, שוק, ושוק צף בסירה.',
+      'מרכז סיורי VIP: אוטובוס קומתיים, סירה פרטית ומדריכים בכל שפה.'],
+  },
+  cnx: {
+    shake: ['עגלת קפה עם מכונת אספרסו קטנה ושני שרפרפים. פולים מההרים.',
+      'בית קפה קטן מעץ עם דלפק וכמה שולחנות בחוץ.',
+      'קפה הרים מעץ טיק עם מרפסת גדולה ונוף לדוי סות׳פ.',
+      'בית הקפה המפואר של העיר: שלוש קומות, גג־גן ותור של תיירים.'],
+    massage: ['קטנוע אחד וקסדה. משכירים ליום לתייר הראשון שמגיע.',
+      'דוכן השכרה עם שלושה קטנועים צבעוניים.',
+      'מוסך קטנועים עם מעלית הרמה, צבעים מיוחדים ושלט ניאון.',
+      'ממלכת הקטנועים: מגדל זכוכית מלא קטנועים, מסלול מבחן וקטנוע זהב על הגג.'],
+    stay: ['אוהל פשוט ומדורה בשולי העיר.',
+      'שני אוהלי גלמפינג על במות עץ, עם ערסל ושרשרת אורות.',
+      'מחנה בתי עץ על עצי ג׳ונגל ענקיים, עם גשרי חבלים.',
+      'כיפות זכוכית על צוק בהרים, מעל העננים, עם בריכה שנשפכת למפל.'],
+    attr: ['פינת האכלה קטנה עם פיל אחד וסל בננות.',
+      'מקלט פילים עם שני פילים ובריכת בוץ.',
+      'שמורת נהר: פילים וגור פיל משתכשכים במים, וגשר במבוק מעליהם.',
+      'עמק הפילים המוזהב: שער פילי זהב ענק, מפל, ועדר שלם בלגונה.'],
+  },
+  pty: {
+    shake: ['דוכן אחד בשוק הלילה: ווק רותח, שיפודים על הגריל ושני שרפרפים.',
+      'שורה של שלושה דוכנים עם סוככים צבעוניים, פנסים ושולחנות.',
+      'שוק אוכל מקורה וגדול, עם המון דוכנים זוהרים ושולחנות ארוכים.',
+      'ארמון שוק הלילה: ביתן עם קישוטי זהב, ווק זהב ענק על הגג ומזרקה.'],
+    massage: ['אופנוע ים אחד על החול, עם דגל השכרה ואפודות הצלה.',
+      'צריף השכרה עם גג קש ושלושה אופנועי ים ליד מזח צף.',
+      'מרכז ספורט ימי: מזח, אופנועי ים, סירת מצנח ובננות.',
+      'מועדון הספורט הימי המלכותי: מרינת שיש, פנסי זהב ויאכטה.'],
+    stay: ['חדר קטן מעל בר, עם מרפסת ונורת ניאון.',
+      'מלון חוף שמח עם מרפסות ובריכה על הגג.',
+      'מגדל מלון מודרני עם מרפסות זכוכית ובריכה גדולה.',
+      'מלון גורד שחקים מעל המפרץ: כתר זהב בראש ובריכת אינסוף על הגג.'],
+    attr: ['פינת אימון מואי תאי: שק אגרוף, צמיג וספסל מתחת למנורה.',
+      'מכון מואי תאי קטן עם זירה פתוחה וכפפות תלויות.',
+      'זירת קרבות גדולה עם יציעים, זרקורים ולהקת תופים.',
+      'אצטדיון המואי תאי: זירת זהב, מונגקון זהב על הגג וזיקוקים.'],
+  },
+  kpg: {
+    shake: ['עגלת שייקים עם שמשייה, בלנדר וערימות של מנגו, אננס ופרי דרקון.',
+      'דוכן שייקים מבמבוק עם גג קש, שורת בלנדרים וסלסלות פירות.',
+      'בר שייקים טרופי בשתי קומות, ערסלים ונורות ניאון בצורת פירות.',
+      'ארמון השייקים: ביתן עם קישוטי זהב, כוס שייק זהב ענקית על הגג ומזרקת פירות.'],
+    massage: ['מזרן יוגה אחד על במת עץ קטנה מתחת לדקל, עם נר ומגבת.',
+      'סטודיו יוגה פתוח על כלונסאות, עם גג קש, מזרנים ועציצים תלויים.',
+      'מרכז יוגה בג׳ונגל: שאלה עגולה מעץ, בריכת לוטוס וגן מדיטציה.',
+      'ריטריט היוגה המלכותי: ביתן עץ עם צריחי זהב, בריכת אינסוף ופסלי לוטוס מוזהבים.'],
+    stay: ['ערסל אחד בין שני עצי ג׳ונגל, עם כילה ופנס קטן.',
+      'שני בונגלוס עץ על כלונסאות בג׳ונגל, ושביל עם פנסים.',
+      'ריזורט ג׳ונגל: וילות במבוק בין עצי ענק ובריכה עם מפל.',
+      'ריזורט על הצוק: וילות עם קישוטי זהב מעל הים ובריכת אינסוף זוהרת.'],
+    attr: ['דוכן משקאות קטן מעץ סחף, עם דליי מסיבה צבעוניים וצידנית.',
+      'בר חוף עם גג קש, פופים על החול ונורות ניאון.',
+      'בר מסיבות עם עמדת די־ג׳יי, רמקולים ענקיים ומופע אש.',
+      'במת מסיבת הירח המלא: ירח זהב ענק, רמקולים מוזהבים, מגדלי אש ולייזרים.'],
+  },
+  usm: {
+    shake: ['ערימת קוקוסים צעירים על החול, מצ׳טה על גדם עץ ושרפרף אחד.',
+      'דוכן קוקוסים מבמבוק עם גג קש, קוקוסים עם קשים ומטריות קטנות.',
+      'בר קוקוסים בשתי קומות על החוף: שייקים, גלידת קוקוס וערסלים.',
+      'אחוזת הקוקוסים: ביתן תאילנדי עם קישוטי זהב, קוקוס זהב ענק על הגג ושורות של דקלים.'],
+    massage: ['כיסא נוח אחד על החול, שמשייה מקש ומשקה קר על השולחן.',
+      'בר שקיעה קטן על החוף: דלפק מעץ סחף, פופים צבעוניים ושרשרת אורות.',
+      'מרפסת שקיעה גדולה על כלונסאות מעל הסלעים, ספות, בר קוקטיילים ולפידים.',
+      'מועדון השקיעה המלכותי: גג תאילנדי מוזהב, בריכת אינסוף ומיטות זהב.'],
+    stay: ['בונגלו עץ פשוט על החוף עם גג קש וערסל במרפסת.',
+      'שני בונגלוס מול הים, שביל חול עם פנסים ומיטות שיזוף.',
+      'ריזורט בונגלוס סביב בריכה טורקיז, עם גינות טרופיות.',
+      'וילות על המים: גשרי עץ מעל לגונה טורקיז, בריכות פרטיות וצריחי זהב.'],
+    attr: ['ג׳יפ ספארי פתוח אחד ליד שלט עץ קטן.',
+      'דוכן סיורי ג׳יפים עם גג קש ושני ג׳יפים צבעוניים.',
+      'מחנה ספארי בג׳ונגל: שלושה ג׳יפים, מגדל תצפית ומפל קטן.',
+      'מטה הספארי המוזהב: אכסניה עם קישוטי זהב, שורת ג׳יפים עם פסי זהב ופסל פיל מוזהב בשער.'],
+  },
+  hkt: {
+    shake: ['עגלת רוטי בננה עם מחבת לוהטת ושני שרפרפים. ריח של חלב מרוכז בכל הרחוב.',
+      'דוכן רוטי קטן עם שתי מחבתות, שולחנות בחוץ ושרשרת אורות.',
+      'קפה רוטי וקינוחים על החוף: מרפסת במבוק, דקלים ושמשיות צבעוניות.',
+      'ארמון הרוטי: ביתן תאילנדי בשלוש קומות, רוטי זהב ענק על הגג ומזרקה בכניסה.'],
+    massage: ['סירת זנב ארוך אחת עם סרטים צבעוניים, קשורה למזח קטן.',
+      'דוכן טיולי סירות על המזח, עם שתי סירות זנב ארוך ואפודות הצלה.',
+      'מרינה עם שלוש סירות מהירות, משרד זכוכית ותחנת דלק בים.',
+      'נמל הקטמרנים המלכותי: קטמרן ענק לבן־זהב, מזח שיש ופנסי זהב.'],
+    stay: ['גסטהאוס טורקיז על החוף עם ערסל בין שני דקלים וגלשנים ליד הקיר.',
+      'מלון חוף שמח עם מרפסות, בריכה קטנה ומיטות שיזוף.',
+      'וילות לבנות על צוק ירוק, כל אחת עם בריכת אינסוף מעל הים.',
+      'ריזורט גן עדן: ביתן מרכזי עם צריחי זהב, וילות מעל המים ובריכת לגונה עם מפל.'],
+    attr: ['במה אחת על עץ ענק וכבל אומגה קצר. קסדות על המתלה.',
+      'פארק אומגות: שתי במות על עצים, גשרי חבלים ורוכב באמצע הכבל.',
+      'טיסה בג׳ונגל: מגדלי עץ מעל צמרות העצים, הרבה אומגות ומפל למטה.',
+      'הרפתקת השמיים המוזהבת: עץ עתיק עם מגדל ספירלה מוזהב ואומגות מעל לגונה.'],
+  },
+};
+const story = (c, k, lv) => { const t = STORY[c.id] && STORY[c.id][k]; return t ? t[lv - 1] : ''; };
+// English shop signs; the sign itself gets fancier with each level (plank, painted board, neon, gold marquee)
+const SIGNS = {
+  bkk: {
+    shake: ['Pad Thai Cart', 'Pad Thai Stall', 'Noodle House', 'Pad Thai Palace'],
+    massage: ['Massage', 'Thai Massage', 'Massage House', 'Royal Spa'],
+    stay: ['Hostel', 'Hotel ★★★', 'Hotel ★★★★', 'Grand Hotel ★★★★★'],
+    attr: ['Tuk-Tuk Tours', 'Tour Desk', 'Travel Agency', 'Premium Tours'],
+  },
+  cnx: {
+    shake: ['Coffee Cart', 'Coffee Shop', 'Mountain Café', 'Lanna Grand Café'],
+    massage: ['Scooter Rental', 'Scooter Stand', 'Scooter Garage', 'Scooter Kingdom'],
+    stay: ['Camp Tent', 'Glamping', 'Treehouse Camp', 'Sky Domes'],
+    attr: ['Elephant Corner', 'Elephant Sanctuary', 'River Reserve', 'Elephant Valley'],
+  },
+  pty: {
+    shake: ['Market Stall', 'Stall Row', 'Food Market', 'Night Market Palace'],
+    massage: ['Jet Ski', 'Jet Ski Rental', 'Water Sports', 'Royal Water Club'],
+    stay: ['Room Above Bar', 'Beach Hotel', 'Hotel Tower', 'Sky Tower Hotel'],
+    attr: ['Muay Thai Corner', 'Muay Thai Gym', 'Fight Arena', 'Muay Thai Stadium'],
+  },
+  kpg: {
+    shake: ['Smoothie Cart', 'Smoothie Stand', 'Smoothie Bar', 'Smoothie Palace'],
+    massage: ['Yoga Mat', 'Yoga Studio', 'Yoga Center', 'Royal Yoga Retreat'],
+    stay: ['Jungle Hammock', 'Jungle Bungalows', 'Jungle Resort', 'Cliff Resort'],
+    attr: ['Bucket Stand', 'Beach Bar', 'Party Bar', 'Full Moon Stage'],
+  },
+  usm: {
+    shake: ['Coconut Pile', 'Coconut Stand', 'Coconut Bar', 'Coconut Estate'],
+    massage: ['Beach Chair', 'Sunset Bar', 'Sunset Terrace', 'Royal Sunset Club'],
+    stay: ['Bungalow', 'Beach Bungalows', 'Bungalow Resort', 'Overwater Villas'],
+    attr: ['Jeep Tours', 'Jeep Tour Desk', 'Jungle Safari', 'Golden Safari'],
+  },
+  hkt: {
+    shake: ['Roti Cart', 'Roti Stall', 'Roti Beach Café', 'Roti Palace'],
+    massage: ['Longtail Boat', 'Boat Tours', 'Speedboat Marina', 'Royal Catamarans'],
+    stay: ['Beach Guesthouse', 'Beach Hotel', 'Cliff Villas', 'Paradise Resort'],
+    attr: ['Zipline', 'Zipline Park', 'Jungle Flight', 'Golden Sky Adventure'],
+  },
+};
+const signText = (c, k, lv) => ''; // signs now show the Hebrew business name (bizName); the English table stays for reference
+
+export const UPGRADES = [
+  { id: 'magnet', icon: '🧲', name: 'מגנט פתיחה', cost: [6000, 12000, 24000, 45000, 80000], val: [0, 3, 5, 7, 9, 11], txt: (v) => `${v} שניות` },
+  { id: 'bigcoin', icon: '🪙', name: 'מטבע גדול', cost: [8000, 16000, 30000, 55000, 90000], val: [10, 12, 14, 16, 18, 20], txt: (v) => `${v * 10} ฿ למטבע` },
+  { id: 'turbo', icon: '⚡', name: 'שייק טורבו', cost: [7000, 14000, 28000, 50000, 85000], val: [0, 0.5, 1, 1.5, 2, 2.5], txt: (v) => `עוד ${v} שניות` },
+];
+
+// player level: early levels come fast, later ones slow down
+export const xpFor = (l) => Math.round((80 * Math.pow(l, 1.5)) / 10) * 10; // XP to go from level l to l+1
+const RACE_XP = (g, stars) => 50 + Math.floor(Math.min(1, g.dist / g.stageLen) * 100) + stars * 50;
+const BUILD_XP = (cost) => Math.max(10, Math.round(cost / 250));
+const SKIP_STARS = (ms) => Math.max(1, Math.ceil(ms / (10 * MIN))); // 1 star per 10 minutes left
+
+export const CITIES = [
+  { id: 'bkk', name: 'בנגקוק', street: 'רחוב קאו סאן', img: 'assets/city_bkk2.webp', pin: [0.5, 0.35], f: 1, ready: true, level: 1,
+    nodes: [[0.48, 0.955], [0.49, 0.6], [0.58, 0.18]],
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] },
+    sprites: true,
+    biz: { shake: { icon: '🍜', names: ['עגלת פאד תאי', 'דוכן פאד תאי', 'מסעדת נודלס', 'ארמון הפאד תאי'] } },
+    attr: { icon: '🛕', names: ['סיורי טוק־טוק', 'דוכן סיורים', 'סוכנות טיולים', 'מרכז סיורי פרימיום'] } },
+  { id: 'cnx', name: 'צ׳אנג מאי', street: 'שביל הג׳ונגל', img: 'assets/city_cnx2.webp', pin: [0.2, 0.15], f: 1.7, level: 6, ready: true, veh: '🚙',
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 180000, stars: 18 }, biz: { shake: { icon: '☕', names: ['עגלת קפה', 'בית קפה קטן', 'קפה הרים', 'רשת קפה'] }, massage: { icon: '🛵', names: ['קטנוע אחד', 'השכרת קטנועים', 'מוסך קטנועים', 'ממלכת הקטנועים'] }, stay: { icon: '⛺', names: ['אוהל פשוט', 'אוהלי גלמפינג', 'מחנה בתי עץ', 'כיפות בשמיים'] } }, attr: { icon: '🐘', names: ['פינת האכלה לפילים', 'מקלט פילים', 'שמורת הנהר', 'עמק הפילים המוזהב'] } },
+  { id: 'hkt', name: 'פוקט', street: 'רחוב בנגלה', img: 'assets/city_hkt.webp', pin: [0.19, 0.72], f: 2.9, level: 13, ready: true, veh: '🚐',
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 1600000, stars: 38 }, biz: { shake: { icon: '🥞', names: ['עגלת רוטי', 'דוכן רוטי', 'קפה רוטי על החוף', 'ארמון הרוטי'] }, massage: { icon: '🚤', names: ['סירת זנב ארוך', 'סירות טיולים', 'מרינת סירות מהירות', 'נמל הקטמרנים המלכותי'] }, stay: { icon: '🏖️', names: ['גסטהאוס על החוף', 'מלון חוף', 'וילות על הצוק', 'ריזורט גן עדן'] } }, attr: { icon: '🧗', names: ['אומגה קטנה', 'פארק אומגות', 'טיסה בג׳ונגל', 'הרפתקת השמיים המוזהבת'] } },
+  { id: 'usm', name: 'קוסמוי', street: 'חוף למאי', img: 'assets/city_usm.webp', pin: [0.68, 0.69], f: 4.9, level: 20, ready: true, veh: '🏍️',
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 6000000, stars: 55 }, biz: { shake: { icon: '🥥', names: ['ערימת קוקוסים', 'דוכן קוקוסים', 'בר קוקוסים', 'חוות קוקוסים'] }, massage: { icon: '🌅', names: ['כיסא נוח', 'בר שקיעה', 'מרפסת שקיעה', 'מועדון שקיעה'] }, stay: { icon: '🛖', names: ['בונגלו פשוט', 'בונגלו על החוף', 'ריזורט בונגלו', 'וילות על המים'] } }, attr: { icon: '🚙', names: ['ג׳יפ אחד', 'סיורי ג׳יפים', 'ספארי ג׳יפים', 'צי ספארי בג׳ונגל'] } },
+  { id: 'kpg', name: 'קופנגן', street: 'רחוב האד רין', img: 'assets/city_kpg.webp', pin: [0.78, 0.615], f: 8.4, level: 26, ready: true, veh: '🛵',
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'מעבורת', icon: '⛴️', baht: 14000000, stars: 70 }, biz: { shake: { icon: '🥤', names: ['עגלת שייקים', 'דוכן שייקים', 'בר שייקים', 'רשת שייקים'] }, massage: { icon: '🧘', names: ['מזרן יוגה', 'סטודיו יוגה', 'מרכז יוגה', 'ריטריט יוגה'] }, stay: { icon: '🌴', names: ['ערסל בג׳ונגל', 'בונגלו בג׳ונגל', 'ריזורט בג׳ונגל', 'ריזורט על הצוק'] } }, attr: { icon: '🌕', names: ['דוכן משקאות על החוף', 'בר חוף', 'בר מסיבות', 'מסיבת ירח מלא'] } },
+  { id: 'pty', name: 'פאטיה', street: 'רחוב ווקינג סטריט', img: 'assets/city_pty.webp', pin: [0.66, 0.465], f: 14, level: 32, ready: true, veh: '🏎️',
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 30000000, stars: 90 }, biz: { shake: { icon: '🏮', names: ['דוכן בשוק', 'שורת דוכנים', 'שוק אוכל', 'שוק לילה ענק'] }, massage: { icon: '🌊', names: ['אופנוע ים אחד', 'השכרת אופנועי ים', 'מרכז ספורט ימי', 'מועדון ספורט ימי'] }, stay: { icon: '🏙️', names: ['חדר מעל בר', 'מלון חוף', 'מגדל מלון', 'מגדל יוקרה על המפרץ'] } }, attr: { icon: '🥊', names: ['זירת אימון', 'מכון מואי תאי', 'זירת קרבות', 'אצטדיון מואי תאי'] } },
+];
+
+// passengers, easiest first: the player picks one before each ride; pleasing each once in a city is a city goal
+const RIDERS = [
+  { id: 'pack', icon: '🎒', name: 'התרמילאי הממהר', goal: 'להגיע לסוף הרחוב', did: () => 'הבאת אותו עד סוף הרחוב', tip: 4000, met: (g) => g.won, pay: () => 1 },
+  { id: 'aunt', icon: '🛍️', name: 'מלכת השופינג', sx: 'f', goal: 'לאסוף לפחות 5 מטבעות זהב גדולים', note: '250 ฿ למטבע גדול', did: (g) => `אספת ${g.bigCoins} מטבעות זהב גדולים · 250 ฿ על כל אחד`, tip: 250, per: true, met: (g) => g.bigCoins >= 5, pay: (g) => g.bigCoins },
+  { id: 'shake', icon: '🥤', name: 'המכור לשייקים', goal: 'לשתות את שני השייקים שבדרך', did: () => 'שתית את שני השייקים שבדרך', tip: 5000, met: (g) => g.shakesTaken >= 2, pay: () => 1 },
+  { id: 'heavy', icon: '🧳', name: 'התייר העמוס', goal: 'לאסוף את שני הלבבות שבדרך', did: () => 'אספת את שני הלבבות שבדרך', tip: 6000, met: (g) => g.heartsTaken >= 2, pay: () => 1 },
+  { id: 'acct', icon: '🧮', name: 'רואה החשבון', goal: 'לאסוף 400 מטבעות בנסיעה אחת', did: (g) => `אספת ${fmt(g.coinsCollected)} מטבעות בנסיעה אחת`, tip: 6000, met: (g) => g.coinsCollected >= 400, pay: () => 1 },
+  { id: 'scared', icon: '😱', name: 'התייר הפחדן', goal: 'להגיע לסוף הרחוב בלי לשתות אף שייק', did: () => 'הגעת לסוף הרחוב בלי לשתות אף שייק', tip: 5000, met: (g) => g.won && g.shakesTaken === 0, pay: () => 1 },
+  { id: 'shanti', icon: '🏝️', name: 'התייר השאנטי', goal: 'להגיע לסוף הרחוב בלי לאסוף אף מטבע זהב גדול', did: () => 'הגעת לסוף הרחוב בלי לאסוף אף מטבע זהב גדול', tip: 5000, met: (g) => g.won && g.bigCoins === 0, pay: () => 1 },
+  { id: 'yoga', icon: '🧘', name: 'מדריכת היוגה', sx: 'f', goal: 'להגיע לסוף הרחוב עם שלושה לבבות מלאים', did: () => 'הגעת לסוף הרחוב עם שלושה לבבות מלאים', tip: 6000, met: (g) => g.won && g.hearts >= 3, pay: () => 1 },
+  { id: 'comp', icon: '💼', name: 'איש העסקים', goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת`, tip: 6000, met: (g) => g.earnings >= 35000 * (g.cityF || 1), pay: () => 1 },
+  { id: 'gold', icon: '💰', name: 'צייד הזהב', goal: 'לאסוף את כל מטבעות הזהב הגדולים שבדרך', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבדרך`, tip: 7000, met: (g) => g.won && g.bigMissed === 0 && g.bigCoins > 0, pay: () => 1 },
+  { id: 'acro', icon: '🤹', name: 'האקרובטית', sx: 'f', goal: 'לקפוץ מ־10 רמפות בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות בנסיעה אחת`, tip: 7000, met: (g) => g.rampJumps >= 10, pay: () => 1 },
+  { id: 'vip', icon: '😎', name: 'נוסע VIP', goal: 'לאסוף 50 מטבעות ברצף בלי להתנגש', did: () => 'אספת 50 מטבעות ברצף בלי להתנגש', tip: 7000, met: (g) => (g.maxChain || 0) >= 50, pay: () => 1 },
+  { id: 'honey', icon: '💑', name: 'הזוג בירח הדבש', sx: 'p', rain: true, goal: (c) => (c && c.id === 'bkk' ? 'נסיעה רומנטית בגשם, עד סוף הרחוב בלי אף התנגשות' : 'להגיע לסוף הרחוב בלי אף התנגשות'), did: (g) => (g.rain ? 'עברת את כל הגשם בלי אף התנגשות' : 'הגעת לסוף הרחוב בלי אף התנגשות'), tip: 8000, met: (g) => g.won && g.hitsTaken === 0, pay: () => 1 },
+];
+// every city also has a water route; businesses, riders and money are shared with the street
+export const SEA = {
+  bkk: { name: 'תעלות בנגקוק', btn: '🛶 שייט בתעלות בנגקוק', veh: '🛶' },
+  cnx: { name: 'נהר מאה טאנג', btn: '🎋 רפטינג בנהר מאה טאנג', veh: '🎋' },
+  hkt: { name: 'מפרץ פאנג נגה', btn: '🚤 שייט במפרץ פאנג נגה', veh: '🚤' },
+  usm: { name: 'חוף צ׳אוונג', btn: '🌊 אופנוע ים בחוף צ׳אוונג', veh: '🌊' },
+  kpg: { name: 'חוף האד רין', btn: '🛟 אבוב נגרר בשקיעה', veh: '🛟' },
+  pty: { name: 'מפרץ פאטיה', btn: '🚤 ספידבוט במפרץ פאטיה', veh: '🚤' },
+};
+// the two route cards on each city screen: [street, water]
+const CARD = { bkk: ['נסיעה בקאו סאן', 'שייט בתעלות'], cnx: ['ג׳יפ בג׳ונגל', 'רפטינג בנהר'], hkt: ['נסיעה בבנגלה', 'שייט במפרץ'], usm: ['טרקטורון בחוף', 'אופנוע ים'], kpg: ['נסיעה בהאד רין', 'אבוב נגרר'], pty: ['נסיעה בווקינג', 'ספידבוט במפרץ'] };
+// the same passengers on the water, in sailing words
+const SEA_RIDERS = {
+  pack: { name: 'התרמילאי שממהר למעבורת', goal: 'לשוט עד סוף המסלול', did: () => 'הבאת אותו בזמן עד סוף השייט' },
+  aunt: { goal: 'לדוג לפחות 5 מטבעות זהב גדולים מהמים', did: (g) => `דגת ${g.bigCoins} מטבעות זהב גדולים · 250 ฿ על כל אחד` },
+  shake: { goal: 'לשתות את שני השייקים שצפים בדרך', did: () => 'שתית את שני השייקים שצפו בדרך' },
+  heavy: { name: 'התייר עם המזוודות', goal: 'לאסוף את שני הלבבות שצפים בדרך', did: () => 'אספת את שני הלבבות שצפו בדרך' },
+  acct: { goal: 'לאסוף 400 מטבעות בשייט אחד', did: (g) => `אספת ${fmt(g.coinsCollected)} מטבעות בשייט אחד` },
+  scared: { name: 'התייר שמפחד ממים', goal: 'לשוט עד הסוף בלי לשתות אף שייק', did: () => 'שטת עד הסוף בלי לשתות אף שייק' },
+  shanti: { goal: 'לשוט עד הסוף בלי לדוג אף מטבע זהב גדול', did: () => 'שטת עד הסוף בלי לדוג אף מטבע זהב גדול' },
+  yoga: { goal: 'לשוט עד הסוף עם שלושה לבבות מלאים', did: () => 'שטת עד הסוף עם שלושה לבבות מלאים' },
+  comp: { goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בשייט אחד`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בשייט אחד` },
+  gold: { goal: 'לדוג את כל מטבעות הזהב הגדולים שבדרך', did: (g) => `דגת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבדרך` },
+  acro: { goal: 'לקפוץ מ־10 רמפות צפות בשייט אחד', did: (g) => `קפצת מ־${g.rampJumps} רמפות צפות בשייט אחד` },
+  vip: { goal: 'לאסוף 50 מטבעות ברצף בלי להיתקל בשום סירה', did: () => 'אספת 50 מטבעות ברצף בלי להיתקל בשום סירה' },
+  honey: { goal: 'שייט רומנטי עד הסוף בלי אף התנגשות', did: () => 'שייט רומנטי עד הסוף בלי אף התנגשות' },
+};
+// weather sets: each ride draws one, so the same street feels different from ride to ride
+export const WEATHER = [
+  { id: 'bay', tod: 'sea', img: { hktsea: 'assets/backdrop_hktsea.webp' }, label: '☀️ בוקר שמשי במפרץ', w: 3 },
+  { id: 'beachday', tod: 'sea', img: { usmsea: 'assets/backdrop_usmsea2.webp' }, label: '☀️ צהריים על החוף הלבן', w: 3 },
+  { id: 'fullmoon', tod: 'sunset', img: { kpgsea: 'assets/backdrop_kpgsea2.webp' }, label: '🌕 שקיעה וירח מלא', w: 3 },
+  { id: 'citybay', tod: 'golden', img: { ptysea: 'assets/backdrop_ptysea2.webp' }, label: '🌇 אחר צהריים מול העיר', w: 3 },
+  { id: 'canal', tod: 'dusk', img: { bkksea: 'assets/backdrop_bkksea.webp' }, label: '🌇 שקיעה על התעלה', w: 3 },
+  { id: 'river', tod: 'day', img: { cnxsea: 'assets/backdrop_cnxsea.webp' }, label: '☀️ בוקר בג׳ונגל', w: 3 },
+  { id: 'jungle', tod: 'forest', img: { cnx: 'assets/backdrop_cnxforest.webp' }, label: '☀️ בוקר בג׳ונגל', w: 3 },
+  { id: 'morning', tod: 'day', img: { bkk: 'assets/backdrop_morning.webp' }, label: '☀️ בוקר שמשי', w: 3 },
+  { id: 'sunset', tod: 'dusk', img: { bkk: 'assets/backdrop.webp', hkt: 'assets/backdrop_hkt.webp', usm: 'assets/backdrop_usm.webp' }, label: '🌇 שקיעה', w: 3 },
+  { id: 'night', tod: 'night', img: { bkk: 'assets/backdrop_night.webp', hkt: 'assets/backdrop_hkt.webp', kpg: 'assets/backdrop_kpg.webp', pty: 'assets/backdrop_pty.webp' }, label: '🌙 לילה', w: 2 },
+  { id: 'rain', tod: 'rain', img: { bkk: 'assets/backdrop_rain.webp' }, label: '🌧️ גשם טרופי', w: 2, rain: true },
+];
+// SIAM TOURS offer per city, shown at good moments (city goals done, a new city unlocked)
+const CTA = {
+  bkk: 'רוצה לגלות את בנגקוק האמיתית?',
+  cnx: 'רוצה לפגוש את הפילים של צ׳אנג מאי באמת?',
+  hkt: 'הגיע הזמן לחוות את פוקט באמת',
+  usm: 'הווילות והחופים של קוסמוי מחכים לך במציאות',
+  kpg: 'מסיבת ירח מלא אמיתית? בוא נדבר',
+  pty: 'פאטיה האמיתית מחכה לך',
+};
+
+// goals on the city path: each pays XP and stars once
+const GOALS = [
+  { icon: '🛺', txt: (c) => `לסיים את ${c.street}`, xp: 150, stars: 3 },
+  { icon: '🏪', txt: () => 'לפתוח את כל ארבעת העסקים', xp: 400, stars: 6 },
+  { icon: '🎫', txt: () => 'לתפוס את כרטיס הזהב', xp: 250, stars: 5 },
+  { icon: '🧑‍🤝‍🧑', txt: () => `לרצות את כל ${RIDERS.length} הנוסעים`, xp: 600, stars: 10 },
+];
+
+const CSS = `
+.overlay.screen{padding:0;background:#0b2a6b;align-items:stretch;justify-content:stretch}
+.cityview{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+.cityview.loading::after{content:'טוען את העיר…';position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);color:#fff;font:700 18px 'Rubik',sans-serif;background:rgba(0,0,0,.35);padding:10px 18px;border-radius:14px;z-index:3;animation:pulseTxt 1.2s ease-in-out infinite}
+@keyframes pulseTxt{50%{opacity:.5}}
+.citypan{position:absolute;left:0;top:0;will-change:transform}
+.mapimg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+.biz .spr{display:block;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35));transform-origin:50% 90%;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.025,0.985)}}
+.biz.pop .spr{animation:popin .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes popin{0%{transform:scale(.3);filter:brightness(3)}60%{filter:brightness(1.6)}100%{transform:none}}
+.biz .lot{position:relative;width:100%;aspect-ratio:1.25;display:grid;place-items:end center;padding-bottom:6%}
+
+.biz .sale{position:relative;display:flex;flex-direction:column;align-items:center;transform-origin:50% 100%;animation:sway 2.6s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(2.5deg)}}
+.biz .sale .post{position:absolute;bottom:-14px;width:7px;height:34px;background:linear-gradient(90deg,#6b3a17,#a0612d,#6b3a17);border-radius:3px;z-index:-1}
+.biz .sale .board{display:flex;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#fff,#f3eee4);border:3px solid #d62839;border-radius:8px;padding:3px 9px 4px;box-shadow:0 5px 0 rgba(0,0,0,.28),inset 0 0 0 2px #fff;white-space:nowrap;margin-bottom:16px}
+.biz .sale b{font:800 15px/1 'Fredoka','Rubik',sans-serif;letter-spacing:1.5px;color:#fff;background:#d62839;border-radius:4px;padding:3px 7px 2px;margin-top:-1px}
+.biz .sale .what{font:700 12px/1.2 'Fredoka','Rubik',sans-serif;color:var(--navy)}
+.biz .sale .pr{display:flex;align-items:center;gap:3px;font:800 15px/1 'Fredoka',sans-serif;color:#1f8a4c}.biz .sale .pr.no{color:#b03a3a}
+.biz .sale .pr i.bc{width:16px;height:16px;font-size:10px}
+.biz .sign{position:relative;margin-top:-14%;font:700 13px/1 'Fredoka','Rubik',sans-serif;white-space:nowrap;padding:4px 10px;border-radius:6px;letter-spacing:.3px;z-index:1}
+.biz .sign.s1{background:linear-gradient(180deg,#b97a45,#8a5229);color:#fff3dc;border:2px solid #5c3415;transform:rotate(-2deg);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.biz .sign.s2{background:#fff6e6;color:#0b6f88;border:3px solid #14c1b8;box-shadow:0 3px 0 rgba(11,42,107,.35)}
+.biz .sign.s3{background:#1a1440;color:#fff;border:2px solid #ff5fc8;box-shadow:0 0 8px #ff5fc8,0 0 2px #fff inset;text-shadow:0 0 6px #ff9be3,0 0 2px #fff;animation:neon 2.4s infinite}
+@keyframes neon{0%,92%,100%{opacity:1}94%{opacity:.6}96%{opacity:1}97%{opacity:.7}}
+.biz .sign.s4{background:linear-gradient(180deg,#ffe27a,#ffb800);color:#5a3300;border:2px solid #fff3b0;padding:5px 12px;border-radius:8px;box-shadow:0 0 0 3px #a86b00,0 4px 0 3px rgba(0,0,0,.3),0 0 14px rgba(255,201,40,.8);background-image:radial-gradient(circle,#fff 1.5px,transparent 2px),linear-gradient(180deg,#ffe27a,#ffb800);background-size:10px 100%,100% 100%;background-position:5px -9px,0 0;background-repeat:repeat-x,no-repeat}
+.goalsbtn{position:relative}.goalsbtn em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:700 12px/20px 'Fredoka',sans-serif;font-style:normal;border:2px solid #fff}
+.biz .bar2{width:70%;height:8px;border-radius:6px;background:rgba(11,42,107,.55);border:2px solid #fff;overflow:hidden;margin-top:-6px;position:relative}
+.biz .bar2 i{display:block;height:100%;background:linear-gradient(90deg,#ffc928,#ff9f1c)}
+.sheet .sprbig{width:130px;height:130px;object-fit:contain;margin:-60px auto 0;display:block;filter:drop-shadow(0 8px 8px rgba(0,0,0,.3))}
+.sheet .nextbox{display:flex;align-items:center;gap:10px;background:#fff;border:2px dashed #14c1b8;border-radius:14px;padding:6px 10px;margin:8px 0 4px;text-align:right}
+.sheet .nextbox img{width:84px;height:84px;object-fit:contain;flex:none}
+.sheet .nextbox b{display:block;color:var(--navy);font-size:16px}.sheet .nextbox span{display:block;font-size:13px;color:#5a6a8a;line-height:1.35}.sheet .nextbox em{font-style:normal;font-weight:700;color:#1f8a4c;font-size:14px}
+.wpan{position:absolute;left:0;top:0;width:125%;height:125%;will-change:transform;touch-action:none}
+#world{background:#dfe8f4;touch-action:none}
+.mapbg{position:absolute;inset:0;background-size:100% 100%}
+.fog{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.topbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;z-index:3;direction:ltr}
+.topbar .sp{flex:1}
+.pill{display:flex;align-items:center;gap:5px;background:var(--navy);color:#fff;border:3px solid var(--gold);border-radius:999px;padding:2px 11px 2px 3px;font-weight:700;font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.25);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.bump{animation:bump .3s}
+i.bc{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a0,#ffc928 55%,#c98a00);font-style:normal;color:#7a4a00;font-size:14px;font-weight:800;box-shadow:inset 0 -2px 0 rgba(122,74,0,.35);flex:none}
+i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:normal;color:var(--gold);font-size:22px;line-height:1;text-shadow:0 2px 0 #c98a00;flex:none}
+.lvl{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--teal) calc(var(--p)*1%),rgba(255,255,255,.35) 0);box-shadow:0 3px 0 rgba(0,0,0,.25);flex:none}
+.lvl b{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:18px;border:2px solid #fff}
+.lvl small{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);background:#fff;color:var(--navy);font-size:10px;font-weight:700;border-radius:6px;padding:0 4px;white-space:nowrap}
+.iconbtn{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.94);font-size:22px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(11,42,107,.35);color:var(--navy);font-weight:700;padding:0;flex:none}
+.cityname{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:rgba(255,255,255,.92);color:var(--navy);font-weight:700;font-size:17px;padding:2px 14px;border-radius:12px;z-index:3;box-shadow:0 3px 0 rgba(11,42,107,.3);white-space:nowrap}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2;background:none;padding:0}
+.pin b{background:var(--navy);color:#fff;border:3px solid var(--gold);border-radius:14px;padding:3px 12px;font-size:17px;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.pin .dot{width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid #fff;box-shadow:0 0 0 4px rgba(255,201,40,.3)}
+.pin b{display:inline-flex;align-items:center;gap:8px}.pin b .pinpct{display:inline-block;font-style:normal;margin:0;background:#ffc928;color:var(--navy);border-radius:9px;padding:0 6px;font-size:14px}
+.pin.lock b .pinpct{display:none}
+.pin.lock b{background:rgba(11,42,107,.8);border-color:#bfe7fb}
+.pin.lock .dot{background:#bfe7fb;animation:none}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(255,201,40,0)}}
+.sheet .aglogo{display:block;width:170px;margin:4px auto 2px}
+.bag.agent .aglogo{position:absolute;left:50%;top:100%;transform:translateX(-50%);width:84px;margin-top:3px;background:#fff;border-radius:6px;padding:2px 5px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.bag.agent{padding:2px 10px 2px 2px;gap:5px;border-color:#14c1b8;box-shadow:0 3px 0 #0b8a83}
+.bag.agent .face.fa{width:28px;height:28px;box-shadow:0 0 0 2px #fff}.bag.agent .face.fa i{font-size:17px}
+.bag{position:absolute;transform:translate(-50%,-100%);z-index:3;display:flex;align-items:center;gap:4px;background:#fff;border:3px solid var(--gold);border-radius:999px;padding:2px 10px 2px 3px;font-weight:700;font-size:15px;color:#7a4a00;box-shadow:0 3px 0 #c98a00;animation:bob 1.2s ease-in-out infinite;white-space:nowrap}
+@keyframes bob{50%{transform:translate(-50%,-112%)}}
+.node{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:rgba(11,42,107,.75);border:3px solid rgba(255,255,255,.7);z-index:2;padding:0}
+.node.cur{background:var(--gold);border-color:#fff;animation:pulse 1.4s infinite}
+.node.done{background:#1fae5b;border-color:#fff;color:#fff}
+.biz{position:absolute;transform:translate(-50%,-80%);display:flex;flex-direction:column;align-items:center;z-index:2;background:none;padding:0;width:36%}
+/* a built business stands on its circle: the picture's base sits just in front of the circle's centre, and the name sign,
+   income bubble and level dots hang below it instead of pushing the building up off the circle */
+.biz:not(.no){transform:translate(-50%,-75%)} /* picture base at the circle's front edge (about 3% of the map's height below its centre) */
+.biz .under{position:absolute;top:100%;left:50%;width:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;margin-top:-9%;z-index:4}
+.biz .under .srow .sign{margin-top:0}
+.biz .b{position:relative;width:62px;height:62px;border-radius:50%;background:#fff;border:4px solid var(--gold);display:grid;place-items:center;font-size:32px;box-shadow:0 5px 0 rgba(11,42,107,.45)}
+.biz.no .b{background:rgba(255,255,255,.75);border-color:#fff;filter:grayscale(.85)}
+.biz.bld .b{background:conic-gradient(#ffc928 calc(var(--p)*1%),#e7dcc4 0);border-color:#ff9f1c}
+.biz.bld .b::before{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff6e6}
+.biz.bld .b span{position:relative;animation:hammer .5s ease-in-out infinite;transform-origin:70% 80%}
+@keyframes hammer{50%{transform:rotate(-18deg) translateY(-2px)}}
+.biz .dust{position:absolute;bottom:2px;width:8px;height:8px;border-radius:50%;background:rgba(160,130,90,.55);animation:dust 1s ease-out infinite}
+.biz .dust.d2{animation-delay:.33s;left:8px}.biz .dust.d3{animation-delay:.66s;right:8px}
+@keyframes dust{0%{opacity:.9;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--dx,10px),-16px) scale(1.8)}}
+.biz .timer{margin-top:3px;background:#ff9f1c;color:#fff;border-radius:10px;padding:1px 8px;font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.biz .lv{display:flex;gap:3px;margin-top:3px;position:relative}.biz .lv span{width:9px;height:9px;border-radius:50%;background:rgba(11,42,107,.55);border:1.5px solid #fff}.biz .lv span.on{background:var(--gold)}
+.biz .price{margin-top:3px;display:flex;align-items:center;gap:3px;background:var(--navy);color:#fff;border-radius:10px;padding:1px 7px 1px 2px;font-size:13px;font-weight:700;white-space:nowrap}
+.biz .price i.bc{width:16px;height:16px;font-size:10px}
+.biz .price.ok{background:#1fae5b}
+.biz .coinb{position:absolute;top:-6px;display:flex;align-items:center;gap:3px;background:#fff;border:3px solid var(--gold);border-radius:999px;padding:1px 8px 1px 2px;font-size:14px;font-weight:700;color:#7a4a00;animation:bob2 1.1s ease-in-out infinite;white-space:nowrap;box-shadow:0 3px 0 #c98a00}
+.biz .coinb i.bc{width:18px;height:18px;font-size:11px}
+.biz .coinb.full{background:var(--gold);color:var(--navy)}
+.biz .srow{position:relative;display:flex;justify-content:center;align-items:center;gap:4px}.biz .srow .coinb{position:relative;top:0;right:0;z-index:3;font-size:12px;padding:0 6px 0 1px;border-width:2px}.biz .srow .coinb i.bc{width:15px;height:15px;font-size:9px}.biz .under .sign{font-size:11px;padding:3px 7px}.biz .under .lv span{width:7px;height:7px}.biz .under .lv{margin-top:2px}.biz .srow .vip{position:absolute;top:-40px;right:-8px}
+.biz .vip{position:absolute;top:-10px;right:0;font-size:26px;animation:bob2 .8s ease-in-out infinite}
+@keyframes bob2{50%{transform:translateY(-5px)}}
+.bottombar{position:absolute;left:0;right:0;bottom:0;padding:22px 12px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:3;background:linear-gradient(180deg,rgba(11,42,107,0),rgba(11,42,107,.85) 22px,#0b2a6b 60%);pointer-events:none}.bottombar>*{pointer-events:auto}
+
+
+#seaRow{margin-bottom:8px;grid-template-columns:1fr}
+.rider{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);border-radius:12px;padding:3px 10px;font-size:14px;color:var(--navy);margin-bottom:6px;white-space:nowrap;overflow:hidden;box-shadow:0 3px 0 rgba(11,42,107,.35);direction:rtl}
+.rider{width:100%;border:0;font:inherit;cursor:pointer;text-align:right;white-space:normal;padding:6px 10px!important;gap:10px!important;border:2px solid #ffc928!important}
+.face{position:relative;display:block;flex:none;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff3c4,#ffc928);box-shadow:0 0 0 3px #fff,0 3px 8px rgba(11,42,107,.3)}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face i{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-style:normal}
+.face.noimg img{display:none}.face.noimg i{display:flex}
+.face.fs{width:54px;height:54px}.face.fs i{font-size:30px}
+.face.fm{width:46px;height:46px}.face.fm i{font-size:26px}
+.face.fb{width:150px;height:150px;margin:-70px auto 6px;box-shadow:0 0 0 5px #fff,0 0 0 9px #ffc928,0 10px 24px rgba(11,42,107,.35)}.face.fb i{font-size:84px}
+.face.sad img{filter:saturate(.85)}
+.face.fx{width:220px;height:220px;margin:0 auto;box-shadow:0 0 0 6px #fff,0 0 0 12px #ffc928,0 14px 40px rgba(0,0,0,.4);animation:fxpop .7s cubic-bezier(.2,1.6,.4,1) both}.face.fx i{font-size:130px}
+@keyframes fxpop{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.rider .rb{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.rider .rb small{font-size:11px;color:#0b6f88;font-weight:700}.rider .rb b{font-size:15px}.rider .rb i{font-style:normal;font-size:12px;color:#5a6a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rider .sw{flex:none;color:var(--navy);font-weight:800;font-size:13px;background:#ffc928;border-radius:10px;padding:7px 9px;box-shadow:0 2px 0 #c99700}
+.rider.hint .sw{animation:swp 1s ease-in-out infinite}@keyframes swp{50%{transform:scale(1.12)}}
+.rlist{max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;margin:8px 0 2px;display:flex;flex-direction:column;gap:6px}
+.rrow{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e3e8f2;border-radius:14px;padding:6px 10px;font:inherit;color:var(--navy);text-align:right;cursor:pointer;direction:rtl}
+.rrow.on{border-color:#ffc928;background:#fff8dc}.rrow.done{opacity:.7}
+.rrow .em{font-size:28px}.rrow .tx{flex:1;font-size:13px;color:#5a6a8a;line-height:1.3}.rrow .tx b{display:block;font-size:15px;color:var(--navy)}
+.rrow .tp{font-weight:700;color:#1fae5b;font-size:13px;white-space:nowrap}
+.rider .em{font-size:30px}
+.sheet .brief{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 14px;margin:8px 0;text-align:right;color:var(--navy);font-size:17px;box-shadow:0 2px 0 rgba(11,42,107,.15)}
+.sheet .brief b{font-size:13px;color:#5a6a8a;white-space:nowrap}.sheet .brief span{font-weight:700}.sheet .tipb span{color:#1fae5b}.rider>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}.rider b{font-weight:700}.rider .tip{margin-right:auto;color:#1fae5b;font-weight:700;white-space:nowrap}
+.brow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;direction:rtl}
+.rtop{display:flex;align-items:center;gap:8px;margin-bottom:8px;direction:rtl}.rtop .sp{flex:1}
+.rtop #upBtn{width:46px;height:46px;font-size:24px}
+.rpill{display:flex;align-items:center;gap:7px;border:0;font:800 16px/1 'Rubik',sans-serif;color:var(--navy);background:linear-gradient(180deg,#ffe25a,#ffc928);border-radius:999px;padding:5px 14px 5px 6px;box-shadow:0 3px 0 #c99700,0 4px 10px rgba(0,0,0,.25);cursor:pointer;direction:rtl}
+.rpill>span:not(.face):not(.pi){max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rpill .face{width:34px;height:34px}.rpill .face i{font-size:20px}.rpill .pi{font-size:20px}
+.rpill.hint{animation:pulse 1.2s ease-in-out infinite}
+.rcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:rtl}
+.rcards.one{grid-template-columns:1fr}
+.rcard{position:relative;border:0;padding:0;border-radius:20px;overflow:hidden;aspect-ratio:1.5;cursor:pointer;background:#0b2a6b;box-shadow:0 0 0 3px #ffd23f,0 0 0 6px #b87a00,0 6px 0 6px #7a5000,0 10px 18px rgba(0,0,0,.4)}
+.rcards.one .rcard{aspect-ratio:2.6}
+.rcard .art{position:absolute;inset:0;background-size:cover;background-position:center top}
+.rcard b{position:absolute;left:8px;right:8px;bottom:8px;display:block;padding:9px 6px 10px;border-radius:14px;font:800 19px/1.1 'Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard.st b{background:linear-gradient(180deg,#e9922a,#b85a0c);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #7a3a00}
+.rcard.sea b{background:linear-gradient(180deg,#2c7be8,#123f9e);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #0a2560}
+.rcard:active{transform:translateY(3px)}
+.brow .big{margin:0}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--cream);border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 16px);box-shadow:0 -10px 40px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,1.2,.4,1);text-align:center;direction:rtl}
+/* a closed sheet is also hidden, so a big face or picture sticking out of its top edge never stays on screen */
+.sheet{visibility:hidden;transition:transform .28s cubic-bezier(.2,1.2,.4,1),visibility 0s linear .3s}
+.sheet.on{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,1.2,.4,1),visibility 0s}
+.sheetbg{position:absolute;inset:0;z-index:5;background:rgba(11,42,107,.35);display:none}.sheetbg.on{display:block}
+.sheet h3{margin:0;font-size:24px;color:var(--navy)}
+.sheet .em{font-size:46px;line-height:1.1}
+.sheet .line{font-size:16px;color:#24345f;margin:4px 0}
+.sheet .small{font-size:14px;color:#5a6a8a}
+.sheet .bar{height:12px;border-radius:8px;background:#e6dcc6;overflow:hidden;margin:8px 0 2px}.sheet .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
+.sheet .big:disabled{filter:grayscale(1);opacity:.6}
+.sheet .big{display:flex;align-items:center;justify-content:center;gap:6px}
+.sheet .alt{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:10px;border-radius:14px;font-size:18px;font-weight:700;background:#fff;color:var(--navy);border:3px solid var(--navy);box-shadow:0 4px 0 var(--navy)}
+.sheet .alt:disabled{opacity:.5}
+/* passport */
+.pp{max-height:78vh;overflow-y:auto;margin:0 -6px;padding:0 6px}
+.ppcover{background:linear-gradient(160deg,#123a8a,#0b2a6b);color:#fff;border-radius:18px;padding:12px 14px;margin:4px 0 10px;border:2px solid var(--gold);box-shadow:inset 0 0 0 4px rgba(255,201,40,.18)}
+.ppcover h3{color:var(--gold)!important;letter-spacing:1px}.ppcover small{color:#bfe7fb;font-size:13px}
+.ppbar{height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:8px}.ppbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
+.ppgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f7efd9;border-radius:16px;padding:12px;background-image:repeating-linear-gradient(0deg,transparent 0 22px,rgba(11,42,107,.05) 22px 23px)}
+.ppc{position:relative;background:none;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--navy)}
+.stamp{--ink:#c0392b;width:112px;height:112px;border-radius:50%;border:4px double var(--ink);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(var(--rot,-8deg));font-weight:800;line-height:1.05;position:relative;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 70%);opacity:.92}
+.stamp .se{font-size:30px}.stamp .sn{font-size:16px}.stamp .sd{font-size:11px;font-weight:700;opacity:.85;margin-top:2px;font-family:'Fredoka',sans-serif}
+.stamp.gold{--ink:#b8860b;background:radial-gradient(circle,#fff3c4,#ffd76a 70%);border-color:#b8860b;box-shadow:0 0 18px rgba(255,201,40,.7);opacity:1}
+.stamp.gold:after{content:'✓ הושלם';position:absolute;bottom:-9px;background:#1fae5b;color:#fff;font-size:12px;border-radius:10px;padding:2px 8px;transform:rotate(6deg)}
+.stamp.empty{--ink:#b9ad92;border-style:dashed;border-width:3px;opacity:.75}
+.ppc .pct{font:800 15px 'Fredoka',sans-serif}.ppc .pctbar{width:92px;height:7px;border-radius:5px;background:#e6dcc6;overflow:hidden}.ppc .pctbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
+.ring{--p:0;width:120px;height:120px;border-radius:50%;margin:4px auto 6px;display:grid;place-items:center;background:conic-gradient(var(--teal) calc(var(--p)*1%),#e6dcc6 0)}
+.ring b{width:92px;height:92px;border-radius:50%;background:var(--cream);display:grid;place-items:center;font:800 30px 'Fredoka',sans-serif;color:var(--navy)}
+.pparts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;text-align:right}
+.ppart{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:15px;color:var(--navy)}
+.ppart .bar{margin:0;height:9px}.ppart b{font:700 14px 'Fredoka',sans-serif}
+.pcnt{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);border-radius:12px;padding:0 10px;height:44px;font:800 16px 'Fredoka',sans-serif;color:var(--navy);box-shadow:0 3px 0 rgba(11,42,107,.35)}
+.pin .pp100{position:absolute;top:calc(100% + 2px);white-space:nowrap;font-size:12px;background:#fff;color:var(--navy);border-radius:10px;padding:1px 8px;margin-top:2px;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.slam{animation:slam .55s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes slam{0%{transform:scale(2.6) rotate(-30deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(var(--rot,-8deg));opacity:1}}
+.req{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 4px;border-bottom:2px dashed #e6dcc6;font-size:16px;color:var(--navy);text-align:right}
+.req b{display:flex;align-items:center;gap:4px;white-space:nowrap}.req .ok{color:#1fae5b}.req .no{color:#d43a5a}
+.urow{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;text-align:right;padding:8px 0;border-bottom:2px dashed #e6dcc6}
+.urow .em{font-size:30px}.urow b{font-size:17px;color:var(--navy)}.urow small{display:block;color:#5a6a8a;font-size:13px}
+.urow button{display:flex;align-items:center;gap:4px;padding:6px 10px 6px 6px;border-radius:12px;font-weight:700;font-size:16px;background:linear-gradient(180deg,#ffe27a,#ffc928);color:var(--navy);box-shadow:0 4px 0 #c98a00;white-space:nowrap}
+.urow button:disabled{filter:grayscale(1);opacity:.55}
+.toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:6px;background:var(--navy);color:#fff;border:3px solid var(--gold);border-radius:16px;padding:8px 16px;font-weight:700;font-size:18px;line-height:1.35;white-space:normal;width:max-content;max-width:86%;justify-content:center;text-align:center;direction:rtl;pointer-events:none;animation:toast 1.8s forwards} /* long messages wrap onto two lines instead of running off the screen */
+.toast.lv{top:34%;font-size:24px;padding:14px 22px;background:linear-gradient(180deg,#1b4fb0,#0b2a6b)}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+.flycoin{position:absolute;z-index:9;pointer-events:none;transition:transform .6s cubic-bezier(.5,-0.3,.7,1),opacity .6s}
+.story-css{}
+#story{position:absolute;inset:0;z-index:20;background:#2a1640 url(assets/poster.webp) center/cover;overflow:hidden;transition:opacity .5s;direction:rtl}
+#story.out{opacity:0;pointer-events:none}
+#story .st-img{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity .8s}
+#story .st-img.on{opacity:1;animation:kb 7s ease-out forwards}
+@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,-2%)}}
+#story .st-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;z-index:2;background:rgba(11,42,107,.65);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:5px 14px;font-size:15px;font-weight:600}
+#story .st-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:60px 18px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(180deg,rgba(11,42,107,0),rgba(11,42,107,.85) 45%);text-align:center}
+#story .st-cap p{color:#fff;font-size:22px;font-weight:700;line-height:1.35;margin:0 0 10px;text-shadow:0 2px 6px rgba(0,0,0,.5);min-height:60px}
+#story .st-cap p.in{animation:capin .6s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#story .st-dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}#story .st-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}#story .st-dots i.on{background:var(--gold);width:22px;border-radius:5px}
+#story .st-go{margin:6px 0 0}
+.coach{display:none;width:max-content;max-width:90%;margin:0 auto 6px;background:#ff2d55;color:#fff;font-weight:700;font-size:15px;padding:5px 12px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:bob2 .9s ease-in-out infinite;white-space:nowrap;pointer-events:none}
+.biz .coach{display:block;position:absolute;bottom:100%;left:50%;margin:0 0 4px;transform:translateX(-50%);animation:none;z-index:3}
+#cityScr[data-ob="0"] #coachRide{display:block}
+#cityScr[data-ob="0"] #riderBox{display:none}
+/* the level circle stays visible from the start: it opens the menu (story, test mode, new game) */
+#cityScr[data-ob="0"] [data-world],#cityScr[data-ob="1"] [data-world]{visibility:hidden}
+#cityScr[data-ob="0"] [data-goals],#cityScr[data-ob="1"] [data-goals],#cityScr[data-ob="0"] [data-stars],#cityScr[data-ob="1"] [data-stars]{display:none}
+#cityScr[data-ob="0"] #upBtn,#cityScr[data-ob="1"] #upBtn,#cityScr[data-ob="2"] #upBtn{display:none}
+#cityScr[data-ob="0"] .brow,#cityScr[data-ob="1"] .brow,#cityScr[data-ob="2"] .brow{grid-template-columns:1fr}
+.cta{display:block;margin:10px auto 0;font-size:15px;color:var(--navy);text-decoration:underline;background:none}
+.extras{margin:6px 0 0;font-size:15px;color:#1f6f3f;font-weight:600}
+`;
+
+export class Meta {
+  constructor({ save, sound, onRide }) {
+    this.save = save; this.sound = sound; this.onRide = onRide;
+    const m = save.meta;
+    m.cities = m.cities || {};
+    m.up = m.up || {};
+    m.reveal = Array.isArray(m.reveal) ? m.reveal : ['bkk'];
+    m.city = m.city || 'bkk';
+    if (!RIDERS.some((r) => r.id === m.rider)) m.rider = RIDERS[0].id;
+    m.xp = Number.isFinite(m.xp) ? m.xp : 0;
+    m.stars = Number.isFinite(m.stars) ? m.stars : 5;
+    m.lvl = Number.isFinite(m.lvl) ? m.lvl : 1;
+    for (const c of CITIES) this.cs(c.id);
+    m.visit = m.visit || {}; for (const id of m.reveal) if (!m.visit[id]) m.visit[id] = Date.now();
+    save.wallet = Math.floor((save.wallet || 0) / 10) * 10; // older saves could hold single baht: the wallet is always a round number now
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    this.build();
+    this.fxWorld = new MapFx($('world'), 'world'); this.fxCity = new MapFx($('cityView'), 'city');
+    setInterval(() => this.tickAll(), 1000);
+  }
+  cs(id) { // per-city state
+    const m = this.save.meta;
+    const c = (m.cities[id] = m.cities[id] || {});
+    c.biz = c.biz || {}; c.goal = Array.isArray(c.goal) ? c.goal : []; while (c.goal.length < GOALS.length) c.goal.push(false); c.rd = c.rd || {};
+    for (const k of BIZ_ORDER) { const b = (c.biz[k] = c.biz[k] || { lv: 0, t: 0 }); b.lv = Math.max(0, Math.min(4, b.lv | 0)); }
+    return c;
+  }
+  city(id = this.save.meta.city) { return CITIES.find((c) => c.id === id) || CITIES[0]; }
+  persist() { writeSave(this.save); }
+
+  // ---------- numbers ----------
+  bizName(city, k, lv) { const o = k === 'attr' ? city.attr : city.biz && city.biz[k]; return (o ? o.names : BIZ[k].names)[lv - 1]; }
+  bizIcon(city, k) { const o = k === 'attr' ? city.attr : city.biz && city.biz[k]; return o ? o.icon : BIZ[k].icon; }
+  // tuned by a full progression simulation (econ_sim.py, skill bots in simbot.mjs, Dec 2026): a regular player (~12 rides a day)
+  // reaches Chiang Mai after about 20 rides and the last city in about a month,
+  // and rides stay a big share of the money. Prices climb faster than the city factor; passive income climbs much slower.
+  cost(city, k, lv) { return Math.round((BIZ[k].cost[lv - 1] * Math.pow(city.f, 1.2)) / 500) * 500; }
+  rate(city, k, lv) { return lv > 0 ? Math.round((BIZ[k].rate[lv - 1] * 0.5 * Math.pow(city.f, 0.3)) / 10) * 10 : 0; }
+  buildMs(k, lv) { return BIZ[k].build[lv - 1] * MIN; }
+  // money is shown and paid in round numbers: tens in the first cities, hundreds from Koh Samui on; the remainder keeps growing in the background
+  step(city) { return city.f >= 4 ? 100 : 10; }
+  rawPending(city, k, now = Date.now()) {
+    const b = this.cs(city.id).biz[k]; if (!b.lv) return 0;
+    const h = Math.min(CAP_H, Math.max(0, now - b.t) / HOUR);
+    return h * this.rate(city, k, b.lv);
+  }
+  pending(city, k, now = Date.now()) { const st = this.step(city); return Math.floor(this.rawPending(city, k, now) / st) * st; }
+  // the smallest amount a business shows as a coin bubble (and the map counts): the same rule in both places
+  showMin(city) { return this.step(city) >= 100 ? 100 : 50; }
+  // take the round part, keep the change ticking: move the business clock back by the time the remainder took
+  takePending(city, k) {
+    const b = this.cs(city.id).biz[k]; if (!b.lv) return 0;
+    const now = Date.now(), raw = this.rawPending(city, k, now), got = this.pending(city, k, now), rate = this.rate(city, k, b.lv);
+    b.t = now - (rate > 0 ? ((raw - got) / rate) * HOUR : 0);
+    return got;
+  }
+  // the SIAM TOURS agent: joins a city once all four of its businesses reach level 4, then collects there for you
+  hasAgent(c) { const cs = this.cs(c.id); return BIZ_ORDER.every((k) => cs.biz[k].lv >= 4 && !cs.biz[k].bld); }
+  agentFace(cls = '') { return `<span class="face ${cls}"><img src="assets/agent.webp" alt="" onerror="this.parentNode.classList.add('noimg')"><i>🧑‍💼</i></span>`; }
+  // how much of a city is done: businesses 45%, pleased riders 35%, city goals 20%
+  parts(c) {
+    const cs = this.cs(c.id);
+    const lv = BIZ_ORDER.reduce((a, k) => a + (cs.biz[k].bld ? Math.max(0, cs.biz[k].lv - 1) : cs.biz[k].lv), 0);
+    return { biz: [lv, 16], rd: [this.ridersDone(c), RIDERS.length], goal: [cs.goal.filter(Boolean).length, GOALS.length] };
+  }
+  pct(c) {
+    const p = this.parts(c), f = (x) => x[0] / x[1];
+    const v = f(p.biz) * 45 + f(p.rd) * 35 + f(p.goal) * 20;
+    return v >= 99.999 ? 100 : Math.min(99, Math.floor(v));
+  }
+  visitDate(c) { const v = (this.save.meta.visit || {})[c.id]; if (!v) return ''; const d = new Date(v); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getFullYear()).slice(2)}`; }
+  openPassport(focus) {
+    const m = this.save.meta, open = CITIES.filter((c) => m.reveal.includes(c.id));
+    const tot = Math.floor(CITIES.reduce((a, c) => a + (m.reveal.includes(c.id) ? this.pct(c) : 0), 0) / CITIES.length);
+    const rots = [-9, 6, -4, 10, -12, 5];
+    const cells = CITIES.map((c, i) => {
+      const vis = m.reveal.includes(c.id), p = vis ? this.pct(c) : 0, full = vis && p >= 100;
+      const icon = (c.attr && c.attr.icon) || '🛺';
+      const st = vis
+        ? `<div class="stamp${full ? ' gold' : ''}${focus === c.id ? ' slam' : ''}" style="--rot:${rots[i]}deg"><span class="se">${icon}</span><span class="sn">${c.name}</span><span class="sd">${this.visitDate(c) || 'THAILAND'}</span></div>`
+        : `<div class="stamp empty" style="--rot:${rots[i]}deg"><span class="se">${c.travel ? c.travel.icon : '✈️'}</span><span class="sn">${c.name}</span><span class="sd">?</span></div>`;
+      const under = vis ? `<span class="pct">${p}%</span><span class="pctbar"><i style="width:${p}%"></i></span>` : `<span class="small">ברמה ${c.level}</span>`;
+      return `<button class="ppc" data-pc="${c.id}">${st}${under}</button>`;
+    }).join('');
+    this.openSheet(`<div class="pp"><div class="ppcover"><h3>🛂 הדרכון שלי</h3><small>${open.length} מתוך ${CITIES.length} יעדים · השלמת את תאילנד ב־${tot}%</small><div class="ppbar"><i style="width:${tot}%"></i></div></div>
+      <div class="ppgrid">${cells}</div>
+      <p class="small">כל עיר שמגיעה ל־100% מקבלת חותמת זהב בדרכון</p>
+      <button class="alt" id="ppClose">סגור</button></div>`, () => {
+      $('ppClose').onclick = () => this.closeSheet();
+      for (const b of document.querySelectorAll('[data-pc]')) b.onclick = () => { const c = this.city(b.dataset.pc); this.sound.click(); if (m.reveal.includes(c.id)) this.openProgress(c); else this.toast(`${c.travel ? c.travel.icon : '✈️'} ${c.name} נפתחת ברמה ${c.level}`); };
+    });
+  }
+  // one city's progress, with what is still missing
+  openProgress(c = this.city()) {
+    const p = this.parts(c), v = this.pct(c), cs = this.cs(c.id);
+    const row = (icon, name, x) => `<div class="ppart"><span>${icon} ${name}</span><div class="bar"><i style="width:${(x[0] / x[1]) * 100}%"></i></div><b>${x[0]}/${x[1]}</b></div>`;
+    const goals = GOALS.map((g, i) => `<div class="req"><span>${cs.goal[i] ? '✅' : g.icon} ${g.txt(c)}</span><b class="${cs.goal[i] ? 'ok' : ''}">${cs.goal[i] ? 'הושלם' : i === 3 ? `${this.ridersDone(c)}/${RIDERS.length}` : `+${g.stars} ${STAR} · ${g.xp} XP`}</b></div>`).join('');
+    this.openSheet(`<div class="pp"><h3>${c.name} · ${v}%</h3><div class="ring" style="--p:${v}"><b>${v}%</b></div>
+      <div class="pparts">${row('🏪', 'רמות עסקים', p.biz)}${row('😊', 'נוסעים מרוצים', p.rd)}${row('🎯', 'משימות העיר', p.goal)}</div>
+      ${goals}
+      <p class="small">${v >= 100 ? '🏅 העיר הושלמה · חותמת זהב בדרכון' : 'ב־100% מקבלים חותמת זהב בדרכון ופרס'}</p>
+      <button class="big" id="pgPass">🛂 הדרכון שלי</button><button class="alt" id="pgClose">סגור</button></div>`, () => {
+      $('pgClose').onclick = () => this.closeSheet();
+      $('pgPass').onclick = () => { this.sound.click(); this.openPassport(); };
+    });
+  }
+  // the first time a city reaches 100%: gold stamp, reward, and the real trip
+  checkFull(c) {
+    const cs = this.cs(c.id);
+    if (cs.full || this.pct(c) < 100) return false;
+    cs.full = 1; this.save.meta.stars += 20; this.persist(); this.addXp(1000);
+    setTimeout(() => {
+      this.sound.stageUp && this.sound.stageUp();
+      this.openSheet(`<div class="pp"><h3>🏅 השלמת את ${c.name}!</h3><p class="line">100% · כל העסקים, כל הנוסעים, כל המשימות</p>
+        <div class="ppgrid" style="grid-template-columns:1fr;justify-items:center;margin:8px 0"><div class="stamp gold slam" style="--rot:-8deg;width:150px;height:150px"><span class="se" style="font-size:44px">${(c.attr && c.attr.icon) || '🛺'}</span><span class="sn" style="font-size:20px">${c.name}</span><span class="sd">${this.visitDate(c) || 'THAILAND'}</span></div></div>
+        <div class="req"><span>🎁 פרס השלמה</span><b class="ok">+20 ${STAR} · 1000 XP</b></div>
+        <button class="big" id="fGo">גלו את ${c.name} האמיתית עם SIAM TOURS</button>
+        <button class="alt" id="fPass">🛂 לדרכון</button></div>`, () => {
+        $('fGo').onclick = (e) => e.preventDefault(); // link to be added later
+        $('fPass').onclick = () => { this.sound.click(); this.openPassport(c.id); };
+      });
+      this.setBars();
+    }, 700);
+    return true;
+  }
+  cityPending(city) { const mn = this.showMin(city); return BIZ_ORDER.reduce((a, k) => { const p = this.pending(city, k); return a + (p >= mn ? p : 0); }, 0); } // only what the city screen shows as bubbles
+  upLevel(id) { return Math.max(0, Math.min(5, this.save.meta.up[id] | 0)); }
+  building() { // the one business currently under construction (one builder)
+    for (const c of CITIES) { const cs = this.cs(c.id); for (const k of BIZ_ORDER) if (cs.biz[k].bld) return { c, k, b: cs.biz[k] }; }
+    return null;
+  }
+
+  // ---------- XP / level / stars ----------
+  addXp(n) {
+    const m = this.save.meta; m.xp += n; let up = 0;
+    while (m.xp >= xpFor(m.lvl)) { m.xp -= xpFor(m.lvl); m.lvl++; up++; m.stars += 3; }
+    this.persist();
+    if (up) { this.pendingLevel = m.lvl; this.showLevelUp(); }
+    this.setBars();
+    return up;
+  }
+  showLevelUp() {
+    if (!this.pendingLevel || !['world', 'city'].includes(this.screen) || !document.body.dataset.screen.match(/world|cityScr/)) return;
+    const l = this.pendingLevel; this.pendingLevel = 0;
+    const d = document.createElement('div'); d.className = 'toast lv'; d.innerHTML = `🎉 עלית לרמה ${l}! +3 ${STAR}`; $('stage').appendChild(d); setTimeout(() => d.remove(), 2300);
+    this.sound.stageUp && this.sound.stageUp();
+  }
+  addStars(n) { this.save.meta.stars += n; this.persist(); this.setBars(); }
+
+  // gameplay modifiers for the next run in the current city
+  mods() {
+    const c = this.city(), s = this.cs(c.id).biz;
+    const up = (id) => UPGRADES.find((u) => u.id === id).val[this.upLevel(id)];
+    return {
+      bigCoin: up('bigcoin'),
+      turboAdd: up('turbo'),
+      magnet: up('magnet'),
+      hearts: 3,
+      brakes: 0,
+      finishMul: 1,
+      cash: c.f,
+      rampGoal: this.save.meta.rider === 'acro' ? 10 : 0, // the acrobat counts ramp jumps
+      noBig: this.save.meta.rider === 'shanti',
+    };
+  }
+  // weathers this city has painted skies for
+  // Phuket has two routes: Bangla Road (the street) and Phang Nga Bay (the sea); businesses, riders and money are shared
+  rideCity() { if (this.preview) return this.preview; const id = this.city().id; return this.save.meta.route === 'sea' && SEA[id] ? id + 'sea' : id; }
+  onWater() { return /sea$/.test(this.rideCity()); }
+  wxFor(id = this.rideCity()) { return WEATHER.filter((w) => w.img[id]); }
+  weather() {
+    const m = this.save.meta, id = this.rideCity(), ok = this.wxFor(id);
+    // rain only comes with a rider whose mission is about the rain; every other ride stays dry
+    const wantRain = !!this.rider().rain && ok.some((w) => w.rain);
+    if (wantRain) m.wx = 'rain';
+    else if (!ok.some((w) => w.id === m.wx) || m.wx === 'rain') this.rollWeather();
+    const w = WEATHER.find((x) => x.id === m.wx) || ok[0];
+    return { ...w, img: w.img[id] };
+  }
+  rollWeather() {
+    const m = this.save.meta, dry = this.wxFor().filter((w) => !w.rain), pool = dry.length > 1 ? dry.filter((w) => w.id !== m.wx) : dry;
+    let t = pool.reduce((a, w) => a + w.w, 0) * Math.random();
+    m.wx = (pool.find((w) => (t -= w.w) < 0) || pool[0]).id;
+  }
+  rgoal(r, c) { return typeof r.goal === 'function' ? r.goal(c) : r.goal; }
+  rv(r) { return this.onWater() && SEA_RIDERS[r.id] ? { ...r, ...SEA_RIDERS[r.id] } : r; } // the rider in sailing words on a water route
+  rider() { return this.rv(RIDERS.find((r) => r.id === this.save.meta.rider) || RIDERS[0]); }
+  ridersDone(c) { const cs = this.cs(c.id); return RIDERS.filter((r) => cs.rd[r.id]).length; }
+  // before every ride: who is on board, what they want and what they pay, with a way to swap
+  openBrief() {
+    const c = this.city(), cs = this.cs(c.id), r = this.rider(), done = cs.rd[r.id];
+    if (this.obStage() === 0) { this.onRide(); return; } // the very first ride stays one tap
+    const tip = r.per ? r.note : `${fmt(Math.round(r.tip * c.f))} ฿`;
+    this.openSheet(`${riderFace(r, 'fb')}
+      <p class="line small" style="margin:0">${this.onWater() ? 'הנוסע שלך בשייט הזה · ' + SEA[c.id].btn : 'הנוסע שלך בנסיעה הזאת'}</p><h3>${r.name}</h3>
+      <div class="brief"><b>${gw(r, 'המשימה שלו', 'המשימה שלה', 'המשימה שלהם')}</b><span>${this.rgoal(r, c)}</span></div>
+      <div class="brief tipb"><b>${r.per ? 'הטיפ' : 'טיפ אם תצליח'}</b><span>${tip}</span></div>
+      <div class="brief"><b>מזג האוויר</b><span>${this.weather().label}</span></div>
+      ${done ? `<p class="line small">✅ כבר הצלחת ${gw(r, 'איתו', 'איתה', 'איתם')} כאן · אפשר שוב בשביל הטיפ</p>` : `<p class="line small">${this.ridersDone(c)}/${RIDERS.length} נוסעים מרוצים ב${c.name}</p>`}
+      <button class="big" id="bGo">${this.onWater() ? SEA[c.id].veh : c.veh || '🛺'} יאללה, יוצאים!</button><button class="alt" id="bSwap">🔄 החלף נוסע</button>`, () => {
+      $('bGo').onclick = () => { this.sound.click(); this.riderPicked = false; this.closeSheet(); setTimeout(() => this.onRide(), 220); };
+      $('bSwap').onclick = () => { this.sound.click(); this.briefBack = true; this.closeSheet(); setTimeout(() => this.openRiders(), 280); };
+    });
+  }
+  // pick the passenger for the next ride; done ones stay pickable for the tip
+  openRiders(ride) {
+    if (!this.save.meta.pickSeen) { this.save.meta.pickSeen = 1; this.persist(); $('riderBox').classList.remove('hint'); }
+    const c = this.city(), cs = this.cs(c.id), cur = this.rider().id;
+    const rows = RIDERS.map((r0) => this.rv(r0)).map((r) => `<button class="rrow${r.id === cur ? ' on' : ''}${cs.rd[r.id] ? ' done' : ''}" data-r="${r.id}">${riderFace(r, 'fm')}<span class="tx"><b>${r.name}</b>${this.rgoal(r, c)}</span><span class="tp">${cs.rd[r.id] ? '✅' : ''}${r.per ? r.note : fmt(Math.round(r.tip * c.f)) + ' ฿'}</span></button>`).join('');
+    this.openSheet(`<h3>${this.onWater() ? 'מי עולה לסירה?' : 'מי עולה לטוק־טוק?'}</h3><p class="small">${ride ? 'בחר נוסע והנסיעה מתחילה · ' : ''}${this.ridersDone(c)}/${RIDERS.length} נוסעים מרוצים ב${c.name}</p><div class="rlist scroll">${rows}</div>`, () => {
+      for (const b of document.querySelectorAll('.rrow')) b.onclick = () => {
+        this.sound.click(); this.save.meta.rider = b.dataset.r; this.persist(); this.closeSheet();
+        if (ride) { this.riderPicked = false; this.renderCity(); setTimeout(() => this.onRide(), 260); return; }
+        this.riderPicked = true; this.renderCity(); if (this.briefBack) { this.briefBack = false; setTimeout(() => this.openBrief(), 320); }
+      };
+    });
+  }
+
+  // called by the game when a run ends (before banking): returns extra payouts and sets stars / XP
+  runEnd(g) {
+    const c = this.city(), cs = this.cs(c.id), out = [], m = this.save.meta;
+    m.best = m.best || {}; g.cityBest = m.best[c.id] || 0; g.cityF = c.f;
+    const r = this.rider(), met = r.met(g);
+    const tip = Math.round(r.tip * (met || r.per ? r.pay(g) : 0) * c.f);
+    if (tip > 0) out.push({ label: `${r.icon} טיפ מ${r.name}`, amount: tip, rider: true });
+    // a weak first ride still has to reach the first business: top up to its price
+    const firstCost = this.cost(c, 'shake', 1), sum = g.earnings + tip;
+    if (this.save.runs === 0 && this.save.wallet + sum < firstCost) out.push({ label: '🎁 מענק התחלה מ־SIAM TOURS', amount: firstCost - this.save.wallet - sum });
+    // what this ride is worth bragging about (drives the share card)
+    g.achv = g.goldGot ? 'gold' : g.cityBest > 0 && g.earnings > g.cityBest ? 'record' : g.won && g.hitsTaken === 0 ? 'perfect' : g.won ? 'finish' : 'ride';
+    m.best[c.id] = Math.max(m.best[c.id] || 0, g.earnings);
+    // ride review: a star for finishing, one for the passenger's wish, one for a clean drive
+    const stars = (g.won ? 1 : 0) + (met ? 1 : 0) + (g.won && g.hitsTaken <= 1 ? 1 : 0);
+    g.rideStars = stars;
+    const xp = RACE_XP(g, stars);
+    if (g.floodLost) out.push({ label: `🌊 ההצפה סחפה לך ${fmt(g.floodLost)} ฿`, amount: 0, info: true });
+    if (g.rushBonus) out.push({ label: g.cityEvent && g.cityEvent.id === 'party' ? '🌕 עברת את מסיבת הירח המלא בלי לגעת באש' : g.cityEvent && g.cityEvent.id === 'fireworks' ? '🎆 עברת את פסטיבל הזיקוקים בלי פגיעה' : `🚦 עברת את שעת העומס בלי לגעת באף רכב`, amount: 0, info: true });
+    if (g.lanterns) out.push({ label: `🏮 תפסת ${g.lanterns} פנסים בפסטיבל`, amount: 0, info: true });
+    out.push({ label: `${'★'.repeat(stars) || 'בלי כוכבים'} · ${xp} XP`, amount: 0, info: true });
+    this.save.meta.stars += stars;
+    if (g.goldGot) this.save.meta.stars += 5;
+    // first success with this passenger here: mark it and move on to the next one still waiting
+    const first = met && !cs.rd[r.id];
+    if (!met) {
+      const lost = r.per ? Math.round(r.tip * 5 * c.f) : Math.round(r.tip * c.f);
+      g.riderWin = { fail: true, face: riderFace(r, 'fx', 's'), name: r.name, happy: gw(r, 'מאוכזב', 'מאוכזבת', 'מאוכזבים'),
+        why: `${gw(r, 'הוא רצה', 'היא רצתה', 'הם רצו')}: ${this.rgoal(r, c)}`, tip, lost, from: gw(r, 'ממנו', 'ממנה', 'מהם'), with: gw(r, 'איתו', 'איתה', 'איתם'),
+        first: false, n: this.ridersDone(c), of: RIDERS.length, city: c.name };
+    }
+    if (met) g.riderWin = { face: riderFace(r, 'fx', 'h'), name: r.name, why: r.did(g, c), happy: gw(r, 'מרוצה', 'מרוצה', 'מרוצים'), from: gw(r, 'ממנו', 'ממנה', 'מהם'), with: gw(r, 'איתו', 'איתה', 'איתם'), tip, first, n: this.ridersDone(c) + (first ? 1 : 0), of: RIDERS.length, city: c.name };
+    if (met && !cs.rd[r.id]) {
+      cs.rd[r.id] = 1;
+      const n = this.ridersDone(c);
+      out.push({ label: `✅ ${r.name} ${gw(r, 'מרוצה', 'מרוצה', 'מרוצים')}! · ${n}/${RIDERS.length} נוסעים`, amount: 0, info: true, rider: true });
+      if (n === RIDERS.length) this.claimGoal(c, 3, true);
+      const nx = RIDERS.find((x) => !cs.rd[x.id]); if (nx) m.rider = nx.id;
+    } else if (!met) out.push({ label: `${r.icon} ${r.name} ${gw(r, 'רצה', 'רצתה', 'רצו')}: ${this.rgoal(r, c)}`, amount: 0, info: true, rider: true });
+    this.addXp(xp);
+    this.rollWeather(); // the next ride gets another sky
+    if (g.won) this.claimGoal(c, 0, true);
+    if (g.goldGot) this.claimGoal(c, 2, true);
+    return out;
+  }
+  claimGoal(c, i, quiet) {
+    const cs = this.cs(c.id); if (cs.goal[i]) return;
+    cs.goal[i] = true; this.save.meta.stars += GOALS[i].stars; this.persist();
+    this.addXp(GOALS[i].xp);
+    if (!quiet) this.toast(`🎯 ${GOALS[i].txt(c)} · +${GOALS[i].stars} ${STAR}`, 2400);
+    else (this.goalMsgs = this.goalMsgs || []).push(`✓ ${GOALS[i].txt(c)} · +${GOALS[i].stars} ${STAR}`);
+  }
+  checkGoals(c) { const cs = this.cs(c.id); if (BIZ_ORDER.every((k) => cs.biz[k].lv > 0)) this.claimGoal(c, 1); this.maybeCta(c); }
+  maybeCta(c, landed) {
+    const m = this.save.meta; m.cta = m.cta || {};
+    if (m.cta[c.id]) return;
+    if (!landed && !(c.id === 'bkk' && this.cs(c.id).goal.every(Boolean))) return;
+    if (Date.now() - (m.ctaT || 0) < 10 * MIN) return;
+    m.cta[c.id] = 1; m.ctaT = Date.now(); this.persist();
+    const head = landed ? `הגעת ל${c.name} במשחק. מה לגבי במציאות?` : `סיימת את ${c.name} במשחק. מה לגבי במציאות?`;
+    setTimeout(() => this.openSheet(`<div class="em">🌴</div><h3>${head}</h3>
+      <p class="line small">${CTA[c.id] || ''}</p>
+      <button class="big" id="ctaGo">גלו את ${c.name} עם SIAM TOURS</button><button class="alt" id="ctaLater">אחר כך</button>`, () => {
+      $('ctaGo').onclick = (e) => { e.preventDefault(); }; // link to be added later
+      $('ctaLater').onclick = () => this.closeSheet();
+    }), 1400);
+  }
+
+  // ---------- DOM ----------
+  topbar(id, withMap) {
+    return `<div class="topbar">${withMap ? `<button class="iconbtn" data-world aria-label="למפת תאילנד">🗺️</button>` : `<button class="iconbtn" data-pass aria-label="הדרכון שלי">🛂</button>`}
+      <div class="lvl" data-lvl aria-label="רמה"><b>1</b><small>XP</small></div>
+      ${withMap ? `<button class="pcnt goalsbtn" data-goals aria-label="התקדמות בעיר">🎯 <span data-pct>0%</span><em></em></button>` : ''}
+      <span class="sp"></span>
+      <div class="pill" data-stars>${STAR}<span>0</span></div>
+      <div class="pill" data-wallet>${COIN}<span>0</span></div></div>`;
+  }
+  build() {
+    const stage = $('stage');
+    stage.insertAdjacentHTML('beforeend', `
+<div class="overlay screen" id="world" role="dialog" aria-label="מפת תאילנד">
+  <div class="wpan" id="wpan"><div class="mapbg" style="background-image:url(assets/map_th.webp)"></div>
+  <canvas class="fog" id="fog"></canvas>
+  <div id="pins"></div></div>
+  ${this.topbar('w', false)}
+</div>
+<div class="overlay screen" id="cityScr" role="dialog" aria-label="מפת העיר">
+  <div class="cityview" id="cityView"><div class="citypan" id="cityPan"><img class="mapimg" id="cityBg" alt=""><div id="cityItems"></div></div></div>
+  ${this.topbar('c', true)}
+  <div class="bottombar">
+    <div class="coach" id="coachRide">👇 הנסיעה הראשונה שלך מתחילה כאן</div>
+    <div class="rtop"><button class="iconbtn" id="upBtn" aria-label="שדרוגים">⚡</button><span class="sp"></span><button class="rpill" id="riderBox" aria-label="בחירת נוסע"></button></div>
+    <div class="rcards"><button class="rcard st" id="rideBtn"><span class="art"></span><b></b></button><button class="rcard sea" id="seaBtn" style="display:none"><span class="art"></span><b></b></button></div>
+  </div>
+</div>
+<div class="sheetbg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog"></div>`);
+    for (const b of document.querySelectorAll('[data-world]')) b.onclick = () => { this.sound.click(); this.showWorld(); };
+    for (const b of document.querySelectorAll('[data-goals]')) b.onclick = () => { this.sound.click(); this.openProgress(); };
+    for (const b of document.querySelectorAll('[data-pass]')) b.onclick = () => { this.sound.click(); this.openPassport(); };
+    for (const b of document.querySelectorAll('[data-lvl]')) b.onclick = () => { this.sound.click(); this.openLevel(); };
+    for (const b of document.querySelectorAll('[data-stars]')) b.onclick = () => { this.sound.click(); this.toast(`${STAR} כוכבים: מנסיעות טובות. מקצרים בנייה ומשלמים על טיסות`, 2600); };
+    // a route card: if the player already picked a passenger, the ride brief; otherwise the passenger list comes up and a pick starts the ride
+    const go = (route) => { this.sound.click(); this.save.meta.route = route; this.persist(); this.openBrief(); }; // the brief shows the last passenger; 'change' is there for anyone who wants another
+    $('rideBtn').onclick = () => go('street');
+    $('seaBtn').onclick = () => go('sea');
+    $('riderBox').onclick = () => { this.sound.click(); this.briefBack = false; this.openRiders(); };
+    $('upBtn').onclick = () => { this.sound.click(); this.openUpgrades(); };
+    $('sheetBg').onclick = () => this.closeSheet();
+    window.addEventListener('resize', () => { if (this.screen === 'world') { this.drawFog(1); this.panWorld(0, 0); } });
+    // the Thailand map can be dragged a little, like the city map, so nothing hides under the top bar or the screen edge
+    { const w = $('world'); let sx = 0, sy = 0, down = false, moved = 0;
+      w.addEventListener('pointerdown', (e) => { if (e.target.closest('.topbar')) return; down = true; moved = 0; sx = e.clientX; sy = e.clientY; });
+      window.addEventListener('pointermove', (e) => { if (!down) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = e.clientX; sy = e.clientY; moved += Math.abs(dx) + Math.abs(dy); this.panWorld(dx, dy); });
+      window.addEventListener('pointerup', () => { down = false; this.wMoved = moved > 8; setTimeout(() => { this.wMoved = false; }, 0); });
+      w.addEventListener('click', (e) => { if (this.wMoved) { e.stopPropagation(); e.preventDefault(); } }, true);
+    }
+  }
+  panWorld(dx, dy) {
+    const w = $('world'), W = w.clientWidth, H = w.clientHeight; if (!W) return;
+    // the map keeps its own proportions and is just big enough to fill the screen, so the whole width (Samui and Phangan
+    // on the east side included) is on screen; pins are placed in the picture's own coordinates
+    const s = Math.max(W / 752, H / 1344), mw = Math.round(752 * s), mh = Math.round(1344 * s);
+    const pan = $('wpan'); if (pan.style.width !== mw + 'px') { pan.style.width = mw + 'px'; pan.style.height = mh + 'px'; if (this.drawFog) this.drawFog(1); }
+    const p = (this.wp = this.wp || { x: (W - mw) / 2, y: 0 });
+    p.x = Math.max(W - mw, Math.min(0, p.x + dx)); p.y = Math.max(H - mh, Math.min(0, p.y + dy));
+    $('wpan').style.transform = `translate(${p.x}px,${p.y}px)`;
+  }
+  setBars() {
+    const m = this.save.meta;
+    for (const e of document.querySelectorAll('[data-wallet] span')) e.textContent = fmt(this.save.wallet);
+    for (const e of document.querySelectorAll('[data-stars] span')) e.textContent = fmt(m.stars);
+    for (const e of document.querySelectorAll('[data-lvl]')) { e.querySelector('b').textContent = m.lvl; e.style.setProperty('--p', Math.floor((m.xp / xpFor(m.lvl)) * 100)); }
+  }
+  bump(sel) { for (const e of document.querySelectorAll(sel)) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
+  toast(t, ms = 1800) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; if (ms > 1800) d.style.animationDuration = ms + 'ms'; $('stage').appendChild(d); setTimeout(() => d.remove(), ms + 100); }
+  flyCoins(fromEl) {
+    const to = document.querySelector(`#${this.screen === 'world' ? 'world' : 'cityScr'} [data-wallet]`);
+    const st = $('stage').getBoundingClientRect(), a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+    for (let i = 0; i < 7; i++) {
+      const d = document.createElement('div'); d.className = 'flycoin'; d.innerHTML = COIN;
+      d.style.left = a.left - st.left + a.width / 2 - 12 + (Math.random() - 0.5) * 30 + 'px'; d.style.top = a.top - st.top + (Math.random() - 0.5) * 20 + 'px';
+      $('stage').appendChild(d);
+      setTimeout(() => { d.style.transform = `translate(${b.left - a.left - a.width / 2 + 16}px,${b.top - a.top}px) scale(.7)`; d.style.opacity = '0.3'; }, 30 + i * 55);
+      setTimeout(() => d.remove(), 800 + i * 55);
+    }
+  }
+  show(id) {
+    for (const o of document.querySelectorAll('.overlay')) o.classList.toggle('on', o.id === id);
+    document.body.dataset.screen = id; this.screen = id === 'world' ? 'world' : 'city';
+    this.closeSheet(); this.setBars();
+    setTimeout(() => this.showLevelUp(), 400);
+  }
+  tickAll() {
+    const sc = document.body.dataset.screen; if (sc !== 'world' && sc !== 'cityScr') return;
+    // finish constructions whose time is up
+    const bl = this.building();
+    if (bl && Date.now() >= bl.b.bld.end) this.finishBuild(bl.c, bl.k);
+    if (sc === 'cityScr') this.renderLive();
+  }
+
+  // ---------- Thailand map ----------
+  showWorld() {
+    this.show('world');
+    const m = this.save.meta;
+    let html = '';
+    CITIES.forEach((c, i) => {
+      const open = m.reveal.includes(c.id), nextLocked = !open && i > 0 && m.reveal.includes(CITIES[i - 1].id);
+      if (!open && !nextLocked) return;
+      const pend = open ? this.cityPending(c) : 0;
+      html += `<button class="pin${open ? '' : ' lock'}" data-c="${c.id}" style="left:${c.pin[0] * 100}%;top:${c.pin[1] * 100}%">
+        <b>${open ? '' : '🔒 '}${c.name}${open ? `<i class="pinpct">${this.pct(c) >= 100 ? '🏅' : this.pct(c) + '%'}</i>` : ''}</b><span class="dot"></span></button>`;
+      const ag = open && this.hasAgent(c);
+      if (pend > 0) html += `<button class="bag${ag ? ' agent' : ''}" data-bag="${c.id}" style="left:${c.pin[0] * 100}%;top:calc(${c.pin[1] * 100}% ${c.pin[1] < 0.25 ? '+ 60' : '- 52'}px)">${ag ? this.agentFace('fa') : ''}${COIN}${fmt(pend)}</button>`;
+    });
+    $('pins').innerHTML = html;
+    this.panWorld(0, 0);
+    for (const p of $('pins').querySelectorAll('.pin')) p.onclick = () => {
+      const c = this.city(p.dataset.c); this.sound.click();
+      if (!m.reveal.includes(c.id)) { this.openTravel(c); return; }
+      m.city = c.id; this.persist(); this.showCity();
+    };
+    for (const b of $('pins').querySelectorAll('.bag')) b.onclick = (e) => {
+      e.stopPropagation();
+      const c = this.city(b.dataset.bag); let sum = 0;
+      // no agent yet: the money waits in the city, so the bag takes you there to collect it
+      if (!this.hasAgent(c)) { this.sound.click(); m.city = c.id; this.persist(); this.showCity(); this.toast(`💡 כשכל 4 העסקים כאן יגיעו לרמה 4 · סוכן SIAM TOURS יאסוף בשבילך ישר מהמפה`, 3200); return; }
+      for (const k of BIZ_ORDER) sum += this.collect(c, k);
+      if (sum > 0) { this.flyCoins(b); this.sound.bigCoin(); this.toast(`🧑‍💼 הסוכן אסף בשבילך ב${c.name}: +${fmt(sum)} ${COIN}`); }
+      b.remove(); setTimeout(() => { this.setBars(); this.bump('[data-wallet]'); }, 600);
+    };
+    this.drawFog(0);
+    this.dailyGift();
+  }
+  // what it takes to move on: level + ticket (baht and stars)
+  openTravel(c) {
+    const m = this.save.meta, t = c.travel;
+    const okL = m.lvl >= c.level, okB = this.save.wallet >= t.baht, okS = m.stars >= t.stars;
+    const all = okL && okB && okS && c.ready;
+    this.openSheet(`<div class="em">${t.icon}</div><h3>${t.kind} ל${c.name}</h3>
+      <div class="req"><span>רמה ${c.level}</span><b class="${okL ? 'ok' : 'no'}">${okL ? '✓' : `אתה ברמה ${m.lvl}`}</b></div>
+      <div class="req"><span>כרטיס ${t.kind}</span><b class="${okB ? 'ok' : 'no'}">${COIN}${fmt(t.baht)}</b></div>
+      <div class="req"><span>כוכבים</span><b class="${okS ? 'ok' : 'no'}">${STAR}${t.stars}</b></div>
+      ${!okB ? `<p class="small">חסרים ${fmt(t.baht - this.save.wallet)} ฿</p>` : ''}
+      <button class="big" id="tGo" ${all ? '' : 'disabled'}>${c.ready ? `${t.icon} ${t.kind}!` : `${c.name} נבנית · בקרוב`}</button>
+      <button class="cta" id="ctaReal">רוצה את החופשה הזאת באמת?</button>`, () => {
+      $('ctaReal').onclick = (e) => e.preventDefault(); // link to be added later
+      $('tGo').onclick = () => {
+        if (!all) return;
+        this.save.wallet -= t.baht; m.stars -= t.stars; m.reveal.push(c.id); (m.visit = m.visit || {})[c.id] = Date.now(); m.city = c.id; this.persist(); track.trip(c.id);
+        this.closeSheet(); this.showWorld(); setTimeout(() => this.maybeCta(c, true), 1800);
+      };
+    });
+  }
+  // first visit: a short illustrated story (4 still frames with a slow camera drift and one line each)
+  welcome() {
+    const slides = [
+      ['assets/story1.webp', 'אוי ואבוי! נחתת בבנגקוק... והמזוודות שלך לא הגיעו.'],
+      ['assets/story2b.webp', 'בלי בגדים, בלי כסף. רק אתה, החום והרחוב.'],
+      ['assets/story3.webp', 'אבל יש טוק־טוק פנוי ועבודה מחכה. מרוויחים כסף, פותחים עסקים, בונים את החופשה.'],
+      ['assets/story4b.webp', 'ומי יודע... אולי בסוף תישאר בתאילנד לתמיד?'],
+    ];
+    const pre = slides.map(([src]) => { const im = new Image(); im.src = src; return im; });
+    const el = document.createElement('div'); el.id = 'story';
+    el.innerHTML = `<div class="st-img"></div><div class="st-img b"></div>
+      <button class="st-skip">דלג</button>
+      <div class="st-cap"><p></p><div class="st-dots">${slides.map(() => '<i></i>').join('')}</div><button class="big st-go"></button></div>`;
+    // the story opens only once its first picture is in, so the poster stays up instead of an empty screen
+    const first = pre[0], open = () => { if (el.isConnected) return; $('stage').appendChild(el); next(); };
+    let i = -1, front = 0;
+    const imgs = el.querySelectorAll('.st-img');
+    const finish = () => { this.sound.click(); this.sound.storyMood = 'dark'; this.save.meta.intro = true; this.save.meta.city = 'bkk'; this.persist(); el.classList.add('out'); setTimeout(() => el.remove(), 500); this.showCity(); };
+    const next = () => {
+      if (i >= slides.length - 1) { finish(); return; }
+      i++; this.sound.click(); this.sound.storyMood = i >= 2 ? 'rise' : 'dark'; this.sound.storyHit && this.sound.storyHit();
+      const im = imgs[front ^ 1]; im.style.backgroundImage = `url(${slides[i][0]})`;
+      im.classList.remove('on'); void im.offsetWidth; im.classList.add('on'); imgs[front].classList.remove('on'); front ^= 1;
+      const p = el.querySelector('.st-cap p'); p.textContent = slides[i][1]; p.classList.remove('in'); void p.offsetWidth; p.classList.add('in');
+      el.querySelectorAll('.st-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+      el.querySelector('.st-go').textContent = i === slides.length - 1 ? 'יוצאים לדרך!' : 'המשך';
+    };
+    el.querySelector('.st-skip').onclick = (e) => { e.stopPropagation(); finish(); };
+    el.querySelector('.st-go').onclick = (e) => { e.stopPropagation(); next(); };
+    el.onclick = () => next();
+    if (first.complete && first.naturalWidth) open(); else { first.onload = open; first.onerror = open; setTimeout(open, 8000); }
+  }
+  dailyGift() {
+    const m = this.save.meta, today = new Date().toDateString();
+    if (m.gift === today || !this.save.runs) return;
+    m.gift = today; const amt = 5000 * m.lvl, st = 5; this.save.wallet += amt; m.stars += st; this.persist();
+    setTimeout(() => this.openSheet(`<div class="em">🎁</div><h3>מתנה יומית מ־SIAM TOURS</h3><p class="line">+${fmt(amt)} ฿ · +${st} ★</p><button class="big" id="gOk">תודה!</button>`, () => { $('gOk').onclick = () => { this.closeSheet(); this.setBars(); this.bump('.pill'); }; }), 500);
+  }
+  // clouds cover everything that is not yet revealed; new reveals open up with an animation
+  drawFog(instant) {
+    const cv = $('fog'), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr;
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const m = this.save.meta; m.seen = Array.isArray(m.seen) ? m.seen : [];
+    const fresh = m.reveal.filter((id) => !m.seen.includes(id));
+    if (!this.clouds) { let s = 7; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280); this.clouds = Array.from({ length: 70 }, () => [rnd(), rnd(), 0.06 + rnd() * 0.12]); }
+    const paint = (k) => {
+      ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(200,218,240,0.62)'; ctx.fillRect(0, 0, W, H);
+      for (const [x, y, r] of this.clouds) { const g = ctx.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * W * 1.6); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(245,248,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x * W, y * H, r * W * 1.6, 0, 7); ctx.fill(); }
+      ctx.globalCompositeOperation = 'destination-out';
+      for (const id of m.reveal) {
+        const c = this.city(id), f = fresh.includes(id) ? k : 1; if (f <= 0) continue;
+        const R = 0.3 * W * f, x = c.pin[0] * W, y = c.pin[1] * H;
+        const g = ctx.createRadialGradient(x, y, R * 0.35, x, y, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      }
+    };
+    cancelAnimationFrame(this.fogRaf);
+    if (!fresh.length || instant) { paint(1); return; }
+    const t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - t0) / 2200), e = 1 - Math.pow(1 - k, 3); paint(e); if (k < 1) this.fogRaf = requestAnimationFrame(step); };
+    this.fogRaf = requestAnimationFrame(step);
+    m.seen.push(...fresh); this.persist();
+    if (this.sound.stageUp) setTimeout(() => this.sound.stageUp(), 300);
+  }
+
+  // ---------- city map ----------
+  showCity() {
+    const c = this.city(); this.show('cityScr'); if (this.fxCity) this.fxCity.setCity(c.id);
+    if (this.onCityShown) this.onCityShown();
+    $('cityView').classList.add('loading'); $('cityBg').onload = () => $('cityView').classList.remove('loading'); $('cityBg').src = c.img; if ($('cityBg').complete) $('cityView').classList.remove('loading');
+    { const sea = !!SEA[c.id] && this.obStage() > 0;
+      $('rideBtn').querySelector('b').textContent = CARD[c.id] ? CARD[c.id][0] : `נסיעה ב${c.street}`;
+      $('rideBtn').querySelector('.art').style.backgroundImage = `url(assets/card_${c.id}_street.webp)`;
+      $('seaBtn').style.display = sea ? '' : 'none'; $('seaBtn').parentNode.classList.toggle('one', !sea);
+      if (SEA[c.id]) { $('seaBtn').querySelector('b').textContent = CARD[c.id] ? CARD[c.id][1] : SEA[c.id].name; $('seaBtn').querySelector('.art').style.backgroundImage = `url(assets/card_${c.id}_sea.webp)`; } }
+    this.setupPan();
+    this.renderCity();
+    if (this.goalMsgs && this.goalMsgs.length) { const g = this.goalMsgs.splice(0); setTimeout(() => this.toast(g[0], 2400), 300); }
+    const cs = this.cs(c.id);
+    if (this.hasAgent(c) && !cs.agent) { cs.agent = 1; this.persist(); setTimeout(() => this.agentIntro(c), 500); } // the agent's welcome takes this visit's SIAM TOURS moment
+    else this.maybeCta(c);
+  }
+  agentIntro(c) {
+    this.sound.stageUp && this.sound.stageUp();
+    this.openSheet(`${this.agentFace('fb')}<img class="aglogo" src="assets/siam_logo.png" alt="SIAM TOURS"><h3>סוכן SIAM TOURS הצטרף אליך ב${c.name}!</h3>
+      <p class="line">כל ארבעת העסקים שלך כאן ברמה הכי גבוהה. מעכשיו הסוכן אוסף בשבילך את הכסף מכולם.</p>
+      <p class="line small">במפת תאילנד יופיע הסוכן מעל ${c.name} עם הסכום שאסף. לחיצה אחת עליו, והכסף אצלך.</p>
+      <button class="big" id="agOk">מעולה! 🤝</button>`, () => { $('agOk').onclick = () => this.closeSheet(); });
+  }
+  // the city map is bigger than the screen: drag to look around (a drag never counts as a tap)
+  // the city map is bigger than the screen: drag to look around, pinch (or mouse wheel) to zoom; a drag never counts as a tap
+  setupPan() {
+    const view = $('cityView'), pan = $('cityPan'), Z = 1.12;
+    // the bottom bar (passenger card + ride button) covers the map: the map may scroll up past it by its height, never past the top
+    const BOT = () => { const b = document.querySelector('#cityScr .bottombar'); return b ? Math.max(0, b.offsetHeight - 24) : 120; };
+    const W = view.clientWidth, H = view.clientHeight; if (!W) return;
+    if (this.panCity !== this.city().id || this.panW !== W) { this.zoom = 1; }
+    const size = () => { const pw = W * Z * this.zoom; return [pw, pw * (1344 / 752)]; };
+    const apply = () => {
+      const [pw, ph] = size();
+      pan.style.width = pw + 'px'; pan.style.height = ph + 'px';
+      this.px = Math.min(0, Math.max(W - pw, this.px)); this.py = Math.min(0, Math.max(H - ph - BOT(), this.py));
+      pan.style.transform = `translate(${this.px}px,${this.py}px)`;
+    };
+    // zoom so that the map point under (cx, cy) stays under the finger
+    const zoomAt = (z, cx, cy) => {
+      const [pw0, ph0] = size(), ix = (cx - this.px) / pw0, iy = (cy - this.py) / ph0;
+      this.zoom = Math.max(1, Math.min(2.4, z));
+      const [pw, ph] = size(); this.px = cx - ix * pw; this.py = cy - iy * ph; apply();
+    };
+    if (this.panCity !== this.city().id || this.panW !== W) { const [pw, ph] = size(); this.px = (W - pw) / 2; this.py = H - BOT() - 70 - ph * 0.81; this.panCity = this.city().id; this.panW = W; }
+    apply();
+    this.applyPan = apply;
+    if (this.panBound) return; this.panBound = true;
+    const pts = new Map(); let st = null, pinch = null; this.dragged = false;
+    const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    view.addEventListener('pointerdown', (e) => {
+      pts.set(e.pointerId, local(e));
+      if (pts.size === 1) { st = { x: e.clientX, y: e.clientY, px: this.px, py: this.py }; this.dragged = false; }
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: this.zoom }; st = null; this.dragged = true;
+        for (const id of pts.keys()) { try { view.setPointerCapture(id); } catch (er) {} }
+      }
+    });
+    view.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, local(e));
+      if (pinch && pts.size >= 2) {
+        const [a, b] = [...pts.values()];
+        zoomAt(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        return;
+      }
+      if (!st) return;
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!this.dragged && Math.hypot(dx, dy) < 8) return;
+      if (!this.dragged) { this.dragged = true; try { view.setPointerCapture(e.pointerId); } catch (er) {} }
+      this.px = st.px + dx; this.py = st.py + dy; apply();
+    });
+    const end = (e) => {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (pts.size === 1) { const [p] = [...pts.values()]; const r = view.getBoundingClientRect(); st = { x: p[0] + r.left, y: p[1] + r.top, px: this.px, py: this.py }; }
+      if (!pts.size) { st = null; setTimeout(() => (this.dragged = false), 0); }
+    };
+    view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+    view.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), x, y); }, { passive: false });
+    view.addEventListener('dblclick', (e) => { const [x, y] = local(e); zoomAt(this.zoom > 1.5 ? 1 : 2, x, y); });
+    view.addEventListener('click', (e) => { if (this.dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+    window.addEventListener('resize', () => { if (this.screen === 'city') this.setupPan(); });
+  }
+  sign(c, k, lv) {
+    const t = this.bizName(c, k, lv);
+    return t ? `<span class="sign s${lv}">${t}</span>` : '';
+  }
+  spr(c, k, lv) { return `assets/biz_${c.id}_${k}${lv}.webp`; }
+  // new players see the city a step at a time: first the ride, then the first business, then stars and goals, then upgrades
+  obStage() {
+    const m = this.save.meta, runs = this.save.runs;
+    const owned = CITIES.some((c) => BIZ_ORDER.some((k) => { const b = this.cs(c.id).biz[k]; return b.lv > 0 || b.bld; }));
+    return runs === 0 ? 0 : !owned ? 1 : runs < 3 ? 2 : 3;
+  }
+  renderCity() {
+    const c = this.city(), cs = this.cs(c.id), ob = this.obStage(), m0 = this.save.meta;
+    if ($('cityScr').dataset.ob !== String(ob)) {
+      if (ob === 3 && m0.seenUp !== 1) { m0.seenUp = 1; this.persist(); setTimeout(() => this.toast('⚡ נפתחו שדרוגי נסיעה', 2400), 900); }
+      if (ob === 2 && m0.seenGoals !== 1) { m0.seenGoals = 1; this.persist(); setTimeout(() => this.toast('🎯 יש לך משימות בעיר · לחץ על הכפתור למעלה', 2600), 900); }
+    }
+    $('cityScr').dataset.ob = ob;
+    const cur = cs.goal.findIndex((x) => !x);
+    let html = '';
+    for (const k of BIZ_ORDER) {
+      const p = c.spots[k];
+      html += `<button class="biz" data-k="${k}" style="left:${p[0] * 100}%;top:${p[1] * 100}%"></button>`;
+    }
+    $('cityItems').innerHTML = html;
+    const left = cs.goal.filter((x) => !x).length;
+    for (const g of document.querySelectorAll('[data-goals] em')) { g.textContent = left; g.style.display = left ? '' : 'none'; }
+    for (const g of document.querySelectorAll('[data-pct]')) g.textContent = this.pct(c) + '%';
+    if (!this.sheetOpen()) this.checkFull(c);
+    for (const e of $('cityItems').querySelectorAll('.biz')) { e.onclick = () => { this.sound.click(); this.openBiz(e.dataset.k); }; e.dataset.v = ''; }
+    this.maybeVip();
+    this.renderLive();
+    const r = this.rider();
+    if (!(this._pre = this._pre || {})[r.id]) { this._pre[r.id] = [new Image(), new Image()]; this._pre[r.id][0].src = `assets/rider_${r.id}_h.webp`; this._pre[r.id][1].src = `assets/rider_${r.id}_s.webp`; } // both end-screen faces are ready
+    $('riderBox').innerHTML = `${riderFace(r, 'fs')}<span>${r.name}</span><span class="pi">🔄</span>`;
+    $('riderBox').classList.toggle('hint', !this.save.meta.pickSeen && this.save.runs >= 1);
+  }
+  // businesses: icon, level dots / price / construction timer, coin bubble (refreshed every second)
+  renderLive() {
+    const c = this.city(), cs = this.cs(c.id), now = Date.now();
+    for (const e of $('cityItems').querySelectorAll('.biz')) {
+      const k = e.dataset.k, b = cs.biz[k], p = this.pending(c, k), full = b.lv && now - b.t >= CAP_H * HOUR;
+      const nextCost = b.lv < 4 ? this.cost(c, k, b.lv + 1) : 0, vip = this.vip && this.vip.k === k && !b.bld;
+      let state, inner;
+      if (b.bld) {
+        const left = b.bld.end - now, tot = this.buildMs(k, b.bld.to), pct = Math.max(0, Math.min(100, (1 - left / tot) * 100));
+        state = 'bld' + Math.floor(left / 1000);
+        e.className = 'biz bld';
+        inner = c.sprites
+          ? `<img class="spr" src="assets/biz_bld.webp" alt=""><i class="dust"></i><i class="dust d2" style="--dx:-10px"></i><i class="dust d3"></i><span class="under"><span class="bar2"><i style="width:${pct.toFixed(1)}%"></i></span><span class="timer">${tfmt(left)}</span></span>`
+          : `<span class="b"><span>🏗️</span></span><span class="timer">${tfmt(left)}</span>`;
+      } else if (!b.lv) {
+        const ok = this.save.wallet >= nextCost;
+        state = `lot|${ok}|${this.obStage()}`;
+        e.className = 'biz no';
+        const coach = this.obStage() === 1 && k === 'shake' ? '<span class="coach">👇 פתח את העסק הראשון שלך</span>' : '';
+        inner = coach + `<span class="lot"><span class="sale"><span class="post"></span><span class="board"><b>למכירה</b><span class="what">${this.bizIcon(c, k)} ${signText(c, k, 1) || this.bizName(c, k, 1)}</span><span class="pr ${ok ? '' : 'no'}">${COIN}${fmt(nextCost)}</span></span></span></span>`;
+      } else {
+        state = `${b.lv}|${p}|${full}|${vip}`;
+        e.className = 'biz' + (this.popK === k ? ' pop' : '');
+        inner = (c.sprites ? `<img class="spr" src="${this.spr(c, k, b.lv)}" alt="">` : `<span class="b">${this.bizIcon(c, k)}</span>`)
+          // the income bubble sits on the corner of the business's own name sign, so a tall building never pushes it
+          // under the top bar or onto a neighbour's sign
+          + `<span class="under"><span class="srow">${this.sign(c, k, b.lv) || '<span class="sign0"></span>'}${vip ? '<span class="vip" data-vip="1">⭐</span>' : p >= this.showMin(c) ? `<span class="coinb${full ? ' full' : ''}" data-col="1">${COIN}${fmt(p)}</span>` : ''}</span>`
+          + `<span class="lv">${[1, 2, 3, 4].map((i) => `<span class="${i <= b.lv ? 'on' : ''}"></span>`).join('')}</span></span>`
+          + (p >= this.showMin(c) && !this.save.meta.collected1 ? '<span class="coach" style="bottom:auto;top:-62px">👇 הקש לאסוף את הכסף</span>' : '');
+      }
+      // bigger levels stand bigger on their plot
+      // a built place stands with the centre of its base on the centre of its circle, and its base about fills the circle
+      const an = c.sprites && (b.bld || b.lv) ? BIZ_ANCH[b.bld ? 'bld' : `${c.id}_${k}${b.lv}`] : null;
+      if (an) {
+        const tw = b.bld ? 30 : [30, 31.5, 33, 34.5][b.lv - 1];
+        e.style.width = Math.min(tw / an[2], tw * 1.25).toFixed(1) + '%';
+        e.style.transform = `translate(${(-an[0] * 100).toFixed(1)}%,${(-an[1] * 100).toFixed(1)}%)`;
+      } else {
+        e.style.width = ((b.lv || b.bld ? 30 : 36) * (b.bld ? 0.9 : b.lv ? LV_SCALE[b.lv - 1] : 1)).toFixed(1) + '%';
+        e.style.transform = '';
+      }
+      if (e.dataset.v === state) continue;
+      e.dataset.v = state; e.innerHTML = inner;
+      const btn = e.querySelector('[data-col],[data-vip]');
+      if (btn) btn.onclick = (ev) => {
+        ev.stopPropagation();
+        if (btn.dataset.vip) { this.claimVip(btn); return; }
+        const got = this.collect(c, k);
+        if (got > 0) { this.flyCoins(btn); this.toast(`+${fmt(got)} ${COIN}`); this.sound.bigCoin(); setTimeout(() => { this.setBars(); this.bump('[data-wallet]'); this.renderLive(); }, 600); }
+      };
+    }
+  }
+  collect(city, k) {
+    const b = this.cs(city.id).biz[k]; if (!b.lv) return 0; const got = this.takePending(city, k);
+    this.save.wallet += got; if (got > 0) this.save.meta.collected1 = true; this.persist(); return got;
+  }
+  // a VIP guest shows up at one of your businesses now and then: one tap, one hour of income
+  maybeVip() {
+    const c = this.city(), cs = this.cs(c.id), m = this.save.meta;
+    const owned = BIZ_ORDER.filter((k) => cs.biz[k].lv && !cs.biz[k].bld);
+    if (this.vip && this.vip.city !== c.id) this.vip = null;
+    if (this.vip || !owned.length || Date.now() - (m.vipT || 0) < 3 * HOUR) return;
+    if (Math.random() < 0.5) { m.vipT = Date.now() - 2 * HOUR; this.persist(); return; }
+    this.vip = { city: c.id, k: owned[Math.floor(Math.random() * owned.length)] };
+  }
+  claimVip(el) {
+    const c = this.city(), k = this.vip.k, st = this.step(c), amt = Math.max(st, Math.round(this.rate(c, k, this.cs(c.id).biz[k].lv) / st) * st);
+    this.vip = null; this.save.meta.vipT = Date.now(); this.save.wallet += amt; this.persist();
+    this.flyCoins(el); this.toast(`⭐ אורח VIP! +${fmt(amt)} ${COIN}`);
+    setTimeout(() => { this.setBars(); this.bump('[data-wallet]'); this.renderLive(); }, 600);
+  }
+
+  // ---------- building ----------
+  startBuild(k) {
+    const c = this.city(), b = this.cs(c.id).biz[k], nx = b.lv + 1; if (nx > 4 || b.bld) return;
+    const cost = this.cost(c, k, nx); if (this.save.wallet < cost) return;
+    if (this.building()) { this.toast('צוות הבנייה עסוק. חכה או סיים בכוכבים'); return; }
+    if (b.lv) { this.save.wallet += this.takePending(c, k); } // bank what was waiting
+    this.save.wallet -= cost; b.bld = { to: nx, end: Date.now() + this.buildMs(k, nx), cost };
+    this.persist(); this.sound.click(); track.biz();
+    this.closeSheet(); this.setBars(); this.renderLive();
+    this.toast(`🏗️ הבנייה התחילה · ${tfmt(this.buildMs(k, nx))}`);
+  }
+  finishBuild(c, k) {
+    const b = this.cs(c.id).biz[k]; if (!b.bld) return;
+    const to = b.bld.to, cost = b.bld.cost || this.cost(c, k, to);
+    if (b.lv) this.save.wallet += this.takePending(c, k);
+    b.lv = to; b.t = Date.now(); delete b.bld; this.persist();
+    if (this.screen === 'city' && this.city().id === c.id) { this.popK = k; this.renderLive(); setTimeout(() => { this.popK = null; }, 900); this.toast(`✨ ${this.bizName(c, k, to)} מוכן!`); }
+    this.sound.stageUp && this.sound.stageUp();
+    this.addXp(BUILD_XP(cost));
+    this.checkGoals(c);
+  }
+  skipBuild(k) {
+    const c = this.city(), b = this.cs(c.id).biz[k]; if (!b.bld) return;
+    const need = SKIP_STARS(b.bld.end - Date.now()), m = this.save.meta;
+    if (m.stars < need) return;
+    m.stars -= need; this.closeSheet(); this.finishBuild(c, k); this.setBars();
+  }
+
+  // ---------- sheets ----------
+  openSheet(html, bind) { $('sheet').innerHTML = html; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); bind && bind(); }
+  sheetOpen() { return $('sheet') && $('sheet').classList.contains('on'); }
+  closeSheet() { $('sheet') && $('sheet').classList.remove('on'); $('sheetBg') && $('sheetBg').classList.remove('on'); clearInterval(this.sheetTick); }
+  openBiz(k) {
+    const c = this.city(), b = this.cs(c.id).biz[k], lv = b.lv, nx = lv + 1;
+    if (b.bld) { // under construction: wait or pay stars (the sheet is built once, then only its numbers update)
+      const tot = this.buildMs(k, b.bld.to);
+      this.openSheet(`${c.sprites ? '<img class="sprbig" src="assets/biz_bld.webp" alt="">' : '<div class="em">🏗️</div>'}<h3>בונים: ${this.bizName(c, k, b.bld.to)}</h3>
+        <div class="bar"><i id="sBar"></i></div><p class="line">נשאר <b id="sLeft"></b></p>
+        <button class="big" id="bSkip">סיים עכשיו · <span id="sNeed"></span> ${STAR}</button><p class="small" id="sWarn"></p>
+        <button class="alt" id="bWait">אחכה</button>`, () => { $('bSkip').onclick = () => this.skipBuild(k); $('bWait').onclick = () => this.closeSheet(); });
+      const upd = () => {
+        const left = b.bld ? b.bld.end - Date.now() : 0; if (!b.bld || left <= 0) { this.closeSheet(); return; }
+        const need = SKIP_STARS(left);
+        $('sBar').style.width = (1 - left / tot) * 100 + '%'; $('sLeft').textContent = tfmt(left); $('sNeed').textContent = need;
+        $('bSkip').disabled = this.save.meta.stars < need;
+        const nx = this.nextTravel();
+        if (nx) { const after = this.save.meta.stars - need; $('sWarn').innerHTML = after < nx.travel.stars ? `⚠️ אחרי זה יישארו לך ${Math.max(0, after)} ${STAR}. לטיסה ל${nx.name} צריך ${nx.travel.stars}` : ''; }
+      };
+      upd(); clearInterval(this.sheetTick); this.sheetTick = setInterval(upd, 1000);
+      return;
+    }
+    const cost = nx <= 4 ? this.cost(c, k, nx) : 0, can = nx <= 4 && this.save.wallet >= cost;
+    const p = this.pending(c, k), cap = this.rate(c, k, lv) * CAP_H, busy = this.building();
+    const body = lv
+      ? `<p class="line small" style="margin:2px 6px 6px">${story(c, k, lv)}</p>
+         <p class="line">מכניס <b>${fmt(this.rate(c, k, lv))} ฿</b> לשעה</p>
+         <div class="bar"><i style="width:${cap ? Math.min(100, (p / cap) * 100) : 0}%"></i></div><p class="small">בקופה ${fmt(p)} מתוך ${fmt(cap)} ฿</p>
+`
+      : `<p class="line small" style="margin:2px 6px 6px">${story(c, k, 1)}</p><p class="line">יכניס <b>${fmt(this.rate(c, k, 1))} ฿</b> לשעה, גם כשלא משחקים</p>`;
+    const next = nx <= 4 ? `<p class="small">זמן בנייה ${tfmt(this.buildMs(k, nx))} · ${BUILD_XP(cost)} XP</p>` : '';
+    const btn = nx <= 4
+      ? `<button class="big" id="bBuy" ${can && !busy ? '' : 'disabled'}>${lv ? 'שדרוג ל' + this.bizName(c, k, nx) : 'בנייה'} · ${COIN}${fmt(cost)}</button>
+         ${busy ? '<p class="small">צוות הבנייה עסוק בעסק אחר</p>' : can ? '' : `<p class="small">חסרים ${fmt(cost - this.save.wallet)} ฿</p>`}`
+      : '<p class="line"><b>רמה מקסימלית!</b></p>';
+    const head = c.sprites ? `<img class="sprbig" src="${this.spr(c, k, Math.max(1, lv))}" alt="">` : `<div class="em">${this.bizIcon(c, k)}</div>`;
+    const prev = lv && nx <= 4 ? `<div class="nextbox">${c.sprites ? `<img src="${this.spr(c, k, nx)}" alt="">` : ''}<div><b>ברמה הבאה: ${this.bizName(c, k, nx)}</b><span>${story(c, k, nx)}</span><em>${fmt(this.rate(c, k, nx))} ฿ לשעה</em></div></div>` : '';
+    this.openSheet(`${head}<h3>${this.bizName(c, k, Math.max(1, lv))}</h3>${body}${prev}${next}${btn}`, () => {
+      const bb = $('bBuy'); if (bb) bb.onclick = () => this.startBuild(k);
+    });
+  }
+  openGoals() {
+    const c = this.city(), cs = this.cs(c.id);
+    const rows = GOALS.map((g, i) => `<div class="req"><span>${cs.goal[i] ? '✅' : g.icon} ${g.txt(c)}</span><b class="${cs.goal[i] ? 'ok' : ''}">${cs.goal[i] ? 'הושלם' : i === 3 ? `${this.ridersDone(c)}/${RIDERS.length}` : `+${g.stars} ${STAR} · ${g.xp} XP`}</b></div>`).join('');
+    this.openSheet(`<div class="em">🎯</div><h3>משימות ב${c.name}</h3>${rows}<p class="small">כל משימה נותנת כוכבים ו־XP פעם אחת</p><button class="alt" id="gClose">סגור</button>`, () => { $('gClose').onclick = () => this.closeSheet(); });
+  }
+  // a picture of the last ride to send to friends (WhatsApp / Facebook), with a link to the game
+  async share(g) {
+    const c = this.city(), W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), F = "'Rubik','Fredoka',Arial,sans-serif";
+    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b2a6b'); bg.addColorStop(1, '#0b6f88'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/story3.webp'; }); x.globalAlpha = 0.35; x.drawImage(im, 0, 0, W, W * im.height / im.width); x.globalAlpha = 1; } catch (e) {}
+    const shade = x.createLinearGradient(0, 300, 0, H); shade.addColorStop(0, 'rgba(11,42,107,0)'); shade.addColorStop(0.5, 'rgba(11,42,107,.92)'); x.fillStyle = shade; x.fillRect(0, 0, W, H);
+    x.textAlign = 'center'; x.direction = 'rtl';
+    x.fillStyle = '#ffc928'; x.font = `800 110px ${F}`; x.fillText('THAI LIFE', W / 2, 180);
+    x.fillStyle = '#fff'; x.font = `700 46px ${F}`; x.fillText(`${c.name} · ${c.street}`, W / 2, 260);
+    const HEAD = { gold: '🎫 תפסתי את כרטיס הזהב!', record: '🏆 שיא אישי חדש!', perfect: '✨ נסיעה מושלמת!', finish: '🏁 סיימתי את הרחוב!', ride: '🛺 יצאתי לנסיעה' };
+    x.fillStyle = '#ffc928'; x.font = `800 82px ${F}`; x.fillText(HEAD[g.achv] || HEAD.ride, W / 2, 560);
+    x.fillStyle = '#fff'; x.font = `800 120px ${F}`; x.fillText(`${fmt(g.earnings)} ฿`, W / 2, 720);
+    const stats = [[`${Math.min(100, Math.round((g.dist / g.stageLen) * 100))}%`, 'מסלול'], [`x${g.maxMult || 1}`, 'מכפיל'], [`${g.hitsTaken || 0}`, 'התנגשויות']];
+    stats.forEach(([v, l], i) => { const cx = W / 2 + (1 - i) * 300; x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(cx - 130, 790, 260, 190); x.fillStyle = '#ffc928'; x.font = `800 84px ${F}`; x.fillText(v, cx, 900); x.fillStyle = '#bfe7fb'; x.font = `600 40px ${F}`; x.fillText(l, cx, 955); });
+    x.fillStyle = '#fff'; x.font = `700 60px ${F}`; x.fillText('חושבים שאתם יכולים יותר?', W / 2, 1090);
+    x.fillStyle = '#fff'; x.font = `600 34px ${F}`; x.fillText('שחקו בחינם: ' + GAME_URL.replace('https://', ''), W / 2, 1190);
+    x.fillStyle = '#bfe7fb'; x.font = `600 36px ${F}`; x.fillText('Powered by SIAM TOURS', W / 2, 1265);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    const file = new File([blob], 'thai-life.png', { type: 'image/png' });
+    const text = `הרווחתי ${fmt(g.earnings)} ฿ בנסיעה אחת ב־THAI LIFE! חושבים שאתם יכולים יותר? 🛺 ${GAME_URL}`;
+    // inside Claude the page saves through the downloads capability (on iPhone this opens the share sheet); a plain browser uses Web Share
+    try {
+      const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+      if (dl) { await dl.save({ filename: 'thai-life.png', data: blob }); this.toast('📤 שלח את התמונה לחברים'); return; }
+    } catch (e) { if (e && e.code === 'declined') return; }
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+      if (navigator.share) { await navigator.share({ text }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    this.toast('לא ניתן לשתף מכאן · צלם מסך ושלח');
+  }
+  nextTravel() { const m = this.save.meta; return CITIES.find((c) => c.travel && !m.reveal.includes(c.id)); }
+  openLevel() {
+    const m = this.save.meta, nx = CITIES.find((c) => c.level > m.lvl);
+    let tm = false; try { tm = localStorage.getItem('tl_test') === '1'; } catch (e) {}
+    this.openSheet(`<div class="em" id="lEm">🏅</div><h3>רמה ${m.lvl}</h3>
+      <div class="bar"><i style="width:${(m.xp / xpFor(m.lvl)) * 100}%"></i></div><p class="small">${fmt(m.xp)} / ${fmt(xpFor(m.lvl))} XP</p>
+      <p class="line">מקבלים XP מנסיעות, מבנייה ומשימות</p>
+      ${nx ? `<p class="small">${nx.name} נפתחת ברמה ${nx.level}</p>` : ''}
+      <button class="alt" id="lStory">▶ לצפות בסיפור הפתיחה</button>
+      <div id="lTest" style="display:${tm ? 'contents' : 'none'}"><button class="alt" id="lStats">📊 נתוני המשחק במכשיר הזה</button><button class="alt" id="lCnx">🧪 מצב בדיקה: סיימתי את בנגקוק</button>
+      <button class="alt" id="lHkt">🧪 מצב בדיקה: סיימתי את צ׳אנג מאי</button>
+      <button class="alt" id="lUsm">🧪 מצב בדיקה: סיימתי את פוקט</button>
+      <button class="alt" id="lKpg">🧪 מצב בדיקה: סיימתי את קוסמוי</button>
+      <button class="alt" id="lPty">🧪 מצב בדיקה: סיימתי את קופנגן</button>
+      <button class="alt" id="lFull">🧪 מצב בדיקה: השלם את העיר הנוכחית ל־100%</button></div>
+      <button class="alt" id="lNew" style="border-color:#d43a5a;color:#d43a5a;box-shadow:0 4px 0 #d43a5a">משחק חדש מההתחלה</button>
+      <button class="alt" id="lOk">סגור</button>`, () => {
+      $('lOk').onclick = () => this.closeSheet();
+      // test mode is hidden from players: five taps on the medal show or hide the test buttons (remembered on this device)
+      let taps = 0; $('lEm').onclick = () => { if (++taps < 5) return; taps = 0; const on = $('lTest').style.display === 'none'; $('lTest').style.display = on ? 'contents' : 'none'; try { localStorage.setItem('tl_test', on ? '1' : '0'); } catch (e) {} this.toast(on ? '🧪 מצב בדיקה פעיל' : 'מצב בדיקה כבוי', 1400); };
+      $('lStats').onclick = () => {
+        const a = summary(), q = Object.entries(a.quitAt).sort((x, y) => y[1] - x[1])[0];
+        const row = (k, v) => `<div class="req"><span>${k}</span><b>${v}</b></div>`;
+        this.openSheet(`<div class="em">📊</div><h3>נתוני משחק</h3>
+          ${row('ימים ששיחק', a.daysPlayed)}${row('כניסות למשחק', a.sessions)}${row('נסיעות', `${a.rides} (כביש ${a.street} · מים ${a.sea})`)}
+          ${row('נסיעות שהגיעו לסוף', a.rides ? Math.round((a.finished / a.rides) * 100) + '%' : '—')}${row('עסקים ושדרוגים שנקנו', a.biz)}
+          ${row('ערים שנפתחו', a.cities.length)}${row('איפה הכי הרבה נפסלים', q ? `${q[0] * 10}%–${q[0] * 10 + 10}% מהמסלול` : '—')}
+          ${row('שחקן מאז', new Date(a.first).toLocaleDateString('he-IL'))}
+          <button class="alt" id="sClose">סגור</button>`, () => { $('sClose').onclick = () => this.closeSheet(); });
+      };
+      $('lStory').onclick = () => { this.closeSheet(); this.welcome(); };
+      // testing only (remove before launch): jump to 'Bangkok finished, flown to Chiang Mai'
+      $('lCnx').onclick = () => {
+        const b = $('lCnx');
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'לדלג לצ׳אנג מאי? לחץ שוב לאישור'; return; }
+        const bk = this.cs('bkk'), now = Date.now();
+        for (const k of BIZ_ORDER) bk.biz[k] = { lv: 4, t: now };
+        bk.goal = bk.goal.map(() => true);
+        m.lvl = Math.max(m.lvl, 8); m.xp = 0; m.stars = Math.max(m.stars, 40);
+        this.save.wallet = Math.max(this.save.wallet, 120000); this.save.runs = Math.max(this.save.runs, 10);
+        if (!m.reveal.includes('cnx')) m.reveal.push('cnx');
+        m.city = 'cnx'; m.cta = m.cta || {}; m.cta.cnx = 1; this.persist();
+        this.closeSheet(); this.showCity(); this.toast('✈️ ברוך הבא לצ׳אנג מאי', 2200);
+      };
+      $('lHkt').onclick = () => {
+        const b = $('lHkt');
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'לדלג לפוקט? לחץ שוב לאישור'; return; }
+        const now = Date.now();
+        for (const id of ['bkk', 'cnx']) { const cs = this.cs(id); for (const k of BIZ_ORDER) cs.biz[k] = { lv: 4, t: now }; cs.goal = cs.goal.map(() => true); }
+        m.lvl = Math.max(m.lvl, 14); m.xp = 0; m.stars = Math.max(m.stars, 60);
+        this.save.wallet = Math.max(this.save.wallet, 250000); this.save.runs = Math.max(this.save.runs, 20);
+        for (const id of ['cnx', 'hkt']) if (!m.reveal.includes(id)) m.reveal.push(id);
+        m.city = 'hkt'; m.cta = m.cta || {}; m.cta.cnx = 1; m.cta.hkt = 1; this.persist();
+        this.closeSheet(); this.showCity(); this.toast('✈️ ברוך הבא לפוקט', 2200);
+      };
+      $('lUsm').onclick = () => {
+        const b = $('lUsm');
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'לדלג לקוסמוי? לחץ שוב לאישור'; return; }
+        const now = Date.now();
+        for (const id of ['bkk', 'cnx', 'hkt']) { const cs = this.cs(id); for (const k of BIZ_ORDER) cs.biz[k] = { lv: 4, t: now }; cs.goal = cs.goal.map(() => true); }
+        m.lvl = Math.max(m.lvl, 20); m.xp = 0; m.stars = Math.max(m.stars, 80);
+        this.save.wallet = Math.max(this.save.wallet, 1500000); this.save.runs = Math.max(this.save.runs, 30);
+        m.visit = m.visit || {}; for (const id of ['cnx', 'hkt', 'usm']) { if (!m.reveal.includes(id)) m.reveal.push(id); if (!m.visit[id]) m.visit[id] = now; }
+        m.city = 'usm'; m.cta = m.cta || {}; m.cta.cnx = 1; m.cta.hkt = 1; m.cta.usm = 1; this.persist();
+        this.closeSheet(); this.showCity(); this.toast('✈️ ברוך הבא לקוסמוי', 2200);
+      };
+      $('lKpg').onclick = () => {
+        const b = $('lKpg');
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'לדלג לקופנגן? לחץ שוב לאישור'; return; }
+        const now = Date.now();
+        for (const id of ['bkk', 'cnx', 'hkt', 'usm']) { const cs = this.cs(id); for (const k of BIZ_ORDER) cs.biz[k] = { lv: 4, t: now }; cs.goal = cs.goal.map(() => true); }
+        m.lvl = Math.max(m.lvl, 26); m.xp = 0; m.stars = Math.max(m.stars, 100);
+        this.save.wallet = Math.max(this.save.wallet, 4000000); this.save.runs = Math.max(this.save.runs, 40);
+        m.visit = m.visit || {}; for (const id of ['cnx', 'hkt', 'usm', 'kpg']) { if (!m.reveal.includes(id)) m.reveal.push(id); if (!m.visit[id]) m.visit[id] = now; }
+        m.city = 'kpg'; m.cta = m.cta || {}; for (const id of ['cnx', 'hkt', 'usm', 'kpg']) m.cta[id] = 1; this.persist();
+        this.closeSheet(); this.showCity(); this.toast('⛴️ ברוך הבא לקופנגן', 2200);
+      };
+      $('lPty').onclick = () => {
+        const b = $('lPty');
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'לדלג לפאטיה? לחץ שוב לאישור'; return; }
+        const now = Date.now();
+        for (const id of ['bkk', 'cnx', 'hkt', 'usm', 'kpg']) { const cs = this.cs(id); for (const k of BIZ_ORDER) cs.biz[k] = { lv: 4, t: now }; cs.goal = cs.goal.map(() => true); }
+        m.lvl = Math.max(m.lvl, 32); m.xp = 0; m.stars = Math.max(m.stars, 120);
+        this.save.wallet = Math.max(this.save.wallet, 8000000); this.save.runs = Math.max(this.save.runs, 50);
+        m.visit = m.visit || {}; for (const id of ['cnx', 'hkt', 'usm', 'kpg', 'pty']) { if (!m.reveal.includes(id)) m.reveal.push(id); if (!m.visit[id]) m.visit[id] = now; }
+        m.city = 'pty'; m.cta = m.cta || {}; for (const id of ['cnx', 'hkt', 'usm', 'kpg', 'pty']) m.cta[id] = 1; this.persist();
+        this.closeSheet(); this.showCity(); this.toast('✈️ ברוך הבא לפאטיה', 2200);
+      };
+      $('lFull').onclick = () => {
+        const c = this.city(), cs = this.cs(c.id), now = Date.now();
+        for (const k of BIZ_ORDER) cs.biz[k] = { lv: 4, t: now }; cs.goal = cs.goal.map(() => true); for (const r of RIDERS) cs.rd[r.id] = 1; cs.full = 0; this.persist();
+        this.closeSheet(); this.showCity();
+      };
+      $('lNew').onclick = () => {
+        const b = $('lNew');
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'בטוח? כל ההתקדמות תימחק. לחץ שוב'; return; }
+        try { localStorage.removeItem('thaiLife.v1'); } catch (e) {}
+        try { window.__resetting = true; window.renderer && window.renderer.dispose(); window.renderer && window.renderer.forceContextLoss(); } catch (e) {} // hand the phone's graphics memory back before the reload
+        setTimeout(() => location.reload(), 150);
+      };
+    });
+  }
+  openUpgrades() {
+    const rows = UPGRADES.map((u) => {
+      const l = this.upLevel(u.id), cost = l < 5 ? u.cost[l] : 0;
+      return `<div class="urow"><span class="em">${u.icon}</span><span><b>${u.name}</b><small>${l < 5 ? 'הבא: ' + u.txt(u.val[l + 1]) : u.txt(u.val[l])}</small></span>
+        ${l < 5 ? `<button data-u="${u.id}" ${this.save.wallet >= cost ? '' : 'disabled'}>${COIN}${fmt(cost)}</button>` : '<b>מקס׳</b>'}</div>`;
+    }).join('');
+    this.openSheet(`<h3>שדרוגים לנסיעה</h3>${rows}<button class="alt" id="uClose" style="margin-top:12px">סגור</button>`, () => {
+      $('uClose').onclick = () => this.closeSheet();
+      for (const b of $('sheet').querySelectorAll('[data-u]')) b.onclick = () => {
+        const u = UPGRADES.find((x) => x.id === b.dataset.u), l = this.upLevel(u.id);
+        if (l >= 5 || this.save.wallet < u.cost[l]) return;
+        this.save.wallet -= u.cost[l]; this.save.meta.up[u.id] = l + 1; this.persist();
+        this.sound.stageUp && this.sound.stageUp(); this.setBars(); this.renderLive(); this.openUpgrades();
+      };
+    });
+  }
+  // the closest thing within reach, for the game-over card: "you're almost there, one more ride"
+  // (business you can now afford or nearly afford, the next trip, the next level, the last passengers) - existing numbers only
+  nearGoal() {
+    const c = this.city(), cs = this.cs(c.id), m = this.save.meta, w = this.save.wallet, out = [];
+    const nx = CITIES[CITIES.indexOf(c) + 1], cut = (v) => Math.max(0, Math.min(1, v));
+    for (const k of BIZ_ORDER) {
+      const b = cs.biz[k]; if (b.lv >= 4 || b.bld) continue;
+      const cost = this.cost(c, k, b.lv + 1), name = this.bizName(c, k, b.lv + 1) || this.bizName(c, k, 1), ic = this.bizIcon(c, k);
+      if (w >= cost) out.push({ p: 2, ready: true, icon: ic, head: 'יש לך מספיק כסף!', txt: b.lv ? `לשדרג ל${name}` : `לפתוח ${name}`, frac: 1 });
+      else out.push({ p: cut(w / cost), icon: ic, head: 'אתה ממש קרוב!', txt: `חסרים לך רק ${fmt(cost - w)} ฿ ${b.lv ? 'לשדרוג ל' : 'ל'}${name}`, frac: cut(w / cost) });
+    }
+    if (nx && !m.reveal.includes(nx.id) && nx.travel) {
+      const t = nx.travel, need = [];
+      if (m.lvl < nx.level) need.push(`רמה ${nx.level}`);
+      if (w < t.baht) need.push(`${fmt(t.baht - w)} ฿`);
+      if (m.stars < t.stars) need.push(`${t.stars - m.stars} ${STAR}`);
+      const fr = Math.min(m.lvl >= nx.level ? 1 : (m.lvl - 1 + m.xp / xpFor(m.lvl)) / (nx.level - 1), cut(w / t.baht), cut(m.stars / t.stars));
+      if (!need.length) out.push({ p: 3, ready: true, icon: t.icon, head: `אפשר לטוס ל${nx.name}!`, txt: 'כל הדרישות מוכנות, היעד הבא מחכה לך במפה', frac: 1 });
+      else out.push({ p: fr + 0.05, icon: t.icon, head: `${nx.name} מתקרבת!`, txt: `חסרים לך ${need.join(' · ')}`, frac: fr });
+    }
+    const xl = xpFor(m.lvl) - m.xp, xf = cut(m.xp / xpFor(m.lvl));
+    out.push({ p: xf - 0.1, icon: '🏅', head: 'כמעט רמה חדשה!', txt: `עוד ${fmt(xl)} XP לרמה ${m.lvl + 1}`, frac: xf });
+    const rd = this.ridersDone(c);
+    if (rd >= RIDERS.length - 3 && rd < RIDERS.length) out.push({ p: rd / RIDERS.length, icon: '🧑‍🤝‍🧑', head: `כמעט סיימת את ${c.name}!`, txt: `עוד ${RIDERS.length - rd} ${RIDERS.length - rd === 1 ? 'נוסע מרוצה' : 'נוסעים מרוצים'} להשלמת העיר`, frac: rd / RIDERS.length });
+    out.sort((a, b) => b.p - a.p);
+    return out[0] || null;
+  }
+  // shown on the game-over card
+  overSummary() {
+    const c = this.city(), cs = this.cs(c.id), i = cs.goal.findIndex((x) => !x), m = this.save.meta;
+    const nx = CITIES.find((x) => x.level > m.lvl);
+    return { veh: c.veh || '🛺', city: c.name, next: i >= 0 ? `המשימה הבאה: ${GOALS[i].txt(c)}` : nx ? `${nx.name} נפתחת ברמה ${nx.level} · אתה ברמה ${m.lvl}` : '' };
+  }
+}
