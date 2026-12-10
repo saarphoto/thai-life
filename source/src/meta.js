@@ -349,6 +349,8 @@ const GOALS = [
 const CSS = `
 .overlay.screen{padding:0;background:#0b2a6b;align-items:stretch;justify-content:stretch}
 .cityview{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+#zoomOut{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 136px);z-index:4;width:46px;height:46px;border-radius:50%;border:3px solid #ffc928;background:linear-gradient(#1f4fae,#0b2a6b);box-shadow:0 3px 0 #8a5a00,0 6px 12px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;padding:0;transition:transform .14s}
+#zoomOut.on{display:flex}#zoomOut:active{transform:scale(.96)}
 body.cityload #pins .pin.tap{animation:pintap .5s ease-in-out infinite}
 @keyframes pintap{50%{transform:translate(-50%,-100%) scale(1.12)}}
 .cityview.loading::after{content:'טוען את העיר…';position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);color:#fff;font:700 18px 'Rubik',sans-serif;background:rgba(0,0,0,.35);padding:10px 18px;border-radius:14px;z-index:3;animation:pulseTxt 1.2s ease-in-out infinite}
@@ -1467,13 +1469,15 @@ export class Meta {
     const view = $('cityView'), pan = $('cityPan'), Z = 1.12;
     // the bottom bar (passenger card + ride button) covers the map: the map may scroll up past it by its height, never past the top
     const BOT = () => { const b = document.querySelector('#cityScr .bottombar'); return b ? Math.max(0, b.offsetHeight - 24) : 120; };
+    const TOP = () => { const t = document.querySelector('#cityScr .tb2') || document.querySelector('#cityScr .topbar'); if (!t) return 0; const r = t.getBoundingClientRect(), v = view.getBoundingClientRect(); return Math.max(0, Math.min(60, r.bottom - v.top - 10)); }; // a little slack, so a sign at the top edge can come out from under the bar
     const W = view.clientWidth, H = view.clientHeight; if (!W) return;
     if (this.panCity !== this.city().id || this.panW !== W) { this.zoom = 1; }
     const size = () => { const pw = W * Z * this.zoom; return [pw, pw * (1344 / 752)]; };
     const apply = () => {
       const [pw, ph] = size();
       pan.style.width = pw + 'px'; pan.style.height = ph + 'px';
-      this.px = Math.min(0, Math.max(W - pw, this.px)); this.py = Math.min(0, Math.max(H - ph - BOT(), this.py));
+      this.px = Math.min(0, Math.max(W - pw, this.px)); this.py = Math.min(TOP(), Math.max(H - ph - BOT(), this.py));
+      { const zb = $('zoomOut'); if (zb) zb.classList.toggle('on', this.zoom > 1.05); }
       pan.style.transform = `translate(${this.px}px,${this.py}px)`;
       this.fitCoach();
     };
@@ -1487,10 +1491,29 @@ export class Meta {
     apply();
     this.applyPan = apply;
     if (this.panBound) return; this.panBound = true;
+    // a way back that always works: when the map is zoomed in, a button brings it back to the full view
+    { const zb = document.createElement('button'); zb.id = 'zoomOut'; zb.setAttribute('aria-label', 'חזרה לתצוגה מלאה');
+      zb.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M15.5 15.5L21 21M7.5 10.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+      zb.onclick = (e) => { e.stopPropagation(); this.sound.click(); const r = view.getBoundingClientRect(); zoomAt(1, r.width / 2, r.height / 2); };
+      $('cityScr').appendChild(zb); }
     const pts = new Map(); let st = null, pinch = null; this.dragged = false;
     const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    let tp = null; const scr = $('cityScr');
+    const tl = (t) => { const r = view.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
+    scr.addEventListener('touchstart', (e) => {
+      if (e.touches.length >= 2 && !$('sheet').classList.contains('on')) { const a = tl(e.touches[0]), b = tl(e.touches[1]); tp = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: this.zoom }; pts.clear(); pinch = null; st = null; this.dragged = true; }
+    }, { passive: true });
+    scr.addEventListener('touchmove', (e) => {
+      if (!tp || e.touches.length < 2) return; e.preventDefault();
+      const a = tl(e.touches[0]), b = tl(e.touches[1]);
+      zoomAt(tp.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / tp.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    }, { passive: false });
+    const tEnd = (e) => { if (e.touches.length < 2) tp = null; if (!e.touches.length) { pts.clear(); pinch = null; st = null; setTimeout(() => (this.dragged = false), 0); } };
+    scr.addEventListener('touchend', tEnd); scr.addEventListener('touchcancel', tEnd);
     view.addEventListener('pointerdown', (e) => {
       if (e.isPrimary) { pts.clear(); pinch = null; } // a new touch: forget anything left from the last one
+      if (tp) return; // two fingers: the touch handler above zooms
+      if (e.pointerType === 'touch' && pts.size >= 1) return; // a second finger never turns into a pointer pinch on phones
       pts.set(e.pointerId, local(e));
       if (pts.size === 1) { st = { x: e.clientX, y: e.clientY, px: this.px, py: this.py }; this.dragged = false; }
       if (pts.size === 2) {
@@ -1500,7 +1523,7 @@ export class Meta {
       }
     });
     view.addEventListener('pointermove', (e) => {
-      if (!pts.has(e.pointerId)) return;
+      if (tp || !pts.has(e.pointerId)) return;
       pts.set(e.pointerId, local(e));
       if (pinch && pts.size >= 2) {
         const [a, b] = [...pts.values()];
@@ -1519,9 +1542,8 @@ export class Meta {
       if (pts.size === 1) { const [p] = [...pts.values()]; const r = view.getBoundingClientRect(); st = { x: p[0] + r.left, y: p[1] + r.top, px: this.px, py: this.py }; }
       if (!pts.size) { st = null; setTimeout(() => (this.dragged = false), 0); }
     };
-    view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end); view.addEventListener('lostpointercapture', end);
+    view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
     window.addEventListener('pointerup', (e) => { if (pts.has(e.pointerId)) end(e); });
-    view.addEventListener('touchend', (e) => { if (!e.touches.length) { pts.clear(); pinch = null; st = null; setTimeout(() => (this.dragged = false), 0); } });
     view.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), x, y); }, { passive: false });
     view.addEventListener('dblclick', (e) => { const [x, y] = local(e); zoomAt(this.zoom > 1.5 ? 1 : 2, x, y); });
     view.addEventListener('click', (e) => { if (this.dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
