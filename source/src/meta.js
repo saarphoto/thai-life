@@ -241,18 +241,18 @@ export const CITIES = [
 
 // passengers, easiest first: the player picks one before each ride; pleasing each once in a city is a city goal
 const RIDERS = [
-  { id: 'pack', icon: '🎒', name: 'התרמילאי הממהר', goal: 'להגיע לסוף הרחוב', did: () => 'הבאת אותו עד סוף הרחוב', tip: 4000, met: (g) => g.won, pay: () => 1 },
+  { id: 'pack', icon: '🎒', name: 'התרמילאי הממהר', goal: 'להגיע לסוף הרחוב', did: () => 'הבאת אותו עד סוף הרחוב', tip: 5000, met: (g) => g.won, pay: () => 1 },
   { id: 'aunt', icon: '🛍️', name: 'מלכת השופינג', sx: 'f', goal: 'לאסוף לפחות 5 מטבעות זהב גדולים', note: '250 ฿ למטבע גדול', did: (g) => `אספת ${g.bigCoins} מטבעות זהב גדולים · 250 ฿ על כל אחד`, tip: 250, per: true, met: (g) => g.bigCoins >= 5, pay: (g) => g.bigCoins },
-  { id: 'shake', icon: '🥤', name: 'המכור לשייקים', goal: 'לשתות את שני השייקים שבדרך', did: () => 'שתית את שני השייקים שבדרך', tip: 5000, met: (g) => g.shakesTaken >= 2, pay: () => 1 },
-  { id: 'heavy', icon: '🧳', name: 'התייר העמוס', goal: 'לאסוף את שני הלבבות שבדרך', did: () => 'אספת את שני הלבבות שבדרך', tip: 6000, met: (g) => g.heartsTaken >= 2, pay: () => 1 },
+  { id: 'shake', icon: '🥤', name: 'המכור לשייקים', goal: 'לשתות את שני השייקים שבדרך', did: () => 'שתית את שני השייקים שבדרך', tip: 3000, met: (g) => g.shakesTaken >= 2, pay: () => 1 },
+  { id: 'heavy', icon: '🧳', name: 'התייר העמוס', goal: 'לאסוף את שני הלבבות שבדרך', did: () => 'אספת את שני הלבבות שבדרך', tip: 3500, met: (g) => g.heartsTaken >= 2, pay: () => 1 },
   { id: 'acct', icon: '🧮', name: 'רואה החשבון', goal: 'לאסוף 400 מטבעות בנסיעה אחת', did: (g) => `אספת ${fmt(g.coinsCollected)} מטבעות בנסיעה אחת`, tip: 6000, met: (g) => g.coinsCollected >= 400, pay: () => 1 },
-  { id: 'scared', icon: '😱', name: 'התייר הפחדן', goal: 'להגיע לסוף הרחוב בלי לשתות אף שייק', did: () => 'הגעת לסוף הרחוב בלי לשתות אף שייק', tip: 5000, met: (g) => g.won && g.shakesTaken === 0, pay: () => 1 },
-  { id: 'shanti', icon: '🏝️', name: 'התייר השאנטי', goal: 'להגיע לסוף הרחוב בלי לאסוף אף מטבע זהב גדול', did: () => 'הגעת לסוף הרחוב בלי לאסוף אף מטבע זהב גדול', tip: 5000, met: (g) => g.won && g.bigCoins === 0, pay: () => 1 },
-  { id: 'yoga', icon: '🧘', name: 'מדריכת היוגה', sx: 'f', goal: 'להגיע לסוף הרחוב עם שלושה לבבות מלאים', did: () => 'הגעת לסוף הרחוב עם שלושה לבבות מלאים', tip: 6000, met: (g) => g.won && g.hearts >= 3, pay: () => 1 },
-  { id: 'comp', icon: '💼', name: 'איש העסקים', goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת`, tip: 6000, met: (g) => g.earnings >= 35000 * (g.cityF || 1), pay: () => 1 },
-  { id: 'gold', icon: '💰', name: 'צייד הזהב', goal: 'לאסוף את כל מטבעות הזהב הגדולים שבדרך', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבדרך`, tip: 7000, met: (g) => g.won && g.bigMissed === 0 && g.bigCoins > 0, pay: () => 1 },
-  { id: 'acro', icon: '🤹', name: 'האקרובטית', sx: 'f', goal: 'לקפוץ מ־10 רמפות בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות בנסיעה אחת`, tip: 7000, met: (g) => g.rampJumps >= 10, pay: () => 1 },
-  { id: 'vip', icon: '😎', name: 'נוסע VIP', goal: 'לאסוף 50 מטבעות ברצף בלי להתנגש', did: () => 'אספת 50 מטבעות ברצף בלי להתנגש', tip: 7000, met: (g) => (g.maxChain || 0) >= 50, pay: () => 1 },
+  { id: 'scared', icon: '😱', name: 'התייר הפחדן', goal: 'להגיע לסוף הרחוב בלי לשתות אף שייק', did: () => 'הגעת לסוף הרחוב בלי לשתות אף שייק', tip: 7000, met: (g) => g.won && g.shakesTaken === 0, pay: () => 1 },
+  { id: 'shanti', icon: '🏝️', name: 'התייר השאנטי', goal: 'להגיע לסוף הרחוב בלי לאסוף אף מטבע זהב גדול', did: () => 'הגעת לסוף הרחוב בלי לאסוף אף מטבע זהב גדול', tip: 6500, met: (g) => g.won && g.bigCoins === 0, pay: () => 1 },
+  { id: 'yoga', icon: '🧘', name: 'מדריכת היוגה', sx: 'f', goal: 'להגיע לסוף הרחוב עם שלושה לבבות מלאים', did: () => 'הגעת לסוף הרחוב עם שלושה לבבות מלאים', tip: 12000, met: (g) => g.won && g.hearts >= 3, pay: () => 1 },
+  { id: 'comp', icon: '💼', name: 'איש העסקים', goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת`, tip: 8000, met: (g) => g.earnings >= 35000 * (g.cityF || 1), pay: () => 1 },
+  { id: 'gold', icon: '💰', name: 'צייד הזהב', goal: 'לאסוף את כל מטבעות הזהב הגדולים שבדרך', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבדרך`, tip: 12000, met: (g) => g.won && g.bigMissed === 0 && g.bigCoins > 0, pay: () => 1 },
+  { id: 'acro', icon: '🤹', name: 'האקרובטית', sx: 'f', goal: 'לקפוץ מ־10 רמפות בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות בנסיעה אחת`, tip: 8000, met: (g) => g.rampJumps >= 10, pay: () => 1 },
+  { id: 'vip', icon: '😎', name: 'נוסע VIP', goal: 'לאסוף 150 מטבעות ברצף בלי להתנגש', did: () => 'אספת 150 מטבעות ברצף בלי להתנגש', tip: 9000, met: (g) => (g.maxChain || 0) >= 150, pay: () => 1 },
   { id: 'honey', icon: '💑', name: 'הזוג בירח הדבש', sx: 'p', rain: true, goal: (c) => (c && c.id === 'bkk' ? 'נסיעה רומנטית בגשם, עד סוף הרחוב בלי אף התנגשות' : 'להגיע לסוף הרחוב בלי אף התנגשות'), did: (g) => (g.rain ? 'עברת את כל הגשם בלי אף התנגשות' : 'הגעת לסוף הרחוב בלי אף התנגשות'), tip: 8000, met: (g) => g.won && g.hitsTaken === 0, pay: () => 1 },
 ];
 // the road routes that are not streets: the same passengers in beach words (Koh Samui) and jungle words (Chiang Mai)
@@ -268,7 +268,7 @@ const BEACH_RIDERS = {
   comp: { goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת על החוף`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת על החוף` },
   gold: { goal: 'לאסוף את כל מטבעות הזהב הגדולים שעל החוף', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שעל החוף` },
   acro: { goal: 'לקפוץ מ־10 רמפות על החול בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות על החול בנסיעה אחת` },
-  vip: { goal: 'לאסוף 50 מטבעות ברצף בלי להיתקל באף אחד על החוף', did: () => 'אספת 50 מטבעות ברצף בלי להיתקל באף אחד' },
+  vip: { goal: 'לאסוף 150 מטבעות ברצף בלי להיתקל באף אחד על החוף', did: () => 'אספת 150 מטבעות ברצף בלי להיתקל באף אחד' },
   honey: { goal: 'נסיעה רומנטית לאורך החוף, עד הסוף בלי אף התנגשות', did: () => 'נסעתם לאורך כל החוף בלי אף התנגשות' },
 };
 const JUNGLE_RIDERS = {
@@ -283,7 +283,7 @@ const JUNGLE_RIDERS = {
   comp: { goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת בג׳ונגל`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת בג׳ונגל` },
   gold: { goal: 'לאסוף את כל מטבעות הזהב הגדולים שבג׳ונגל', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבג׳ונגל` },
   acro: { goal: 'לקפוץ מ־10 רמפות בשביל בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות בשביל בנסיעה אחת` },
-  vip: { goal: 'לאסוף 50 מטבעות ברצף בלי להיתקל בשום דבר בג׳ונגל', did: () => 'אספת 50 מטבעות ברצף בלי להיתקל בשום דבר' },
+  vip: { goal: 'לאסוף 150 מטבעות ברצף בלי להיתקל בשום דבר בג׳ונגל', did: () => 'אספת 150 מטבעות ברצף בלי להיתקל בשום דבר' },
   honey: { goal: 'נסיעה רומנטית בג׳ונגל, עד הסוף בלי אף התנגשות', did: () => 'עברתם את כל הג׳ונגל בלי אף התנגשות' },
 };
 const TRAIL_RIDERS = { usm: BEACH_RIDERS, cnx: JUNGLE_RIDERS };
@@ -311,7 +311,7 @@ const SEA_RIDERS = {
   comp: { goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בשייט אחד`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בשייט אחד` },
   gold: { goal: 'לדוג את כל מטבעות הזהב הגדולים שבדרך', did: (g) => `דגת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבדרך` },
   acro: { goal: 'לקפוץ מ־10 רמפות צפות בשייט אחד', did: (g) => `קפצת מ־${g.rampJumps} רמפות צפות בשייט אחד` },
-  vip: { goal: 'לאסוף 50 מטבעות ברצף בלי להיתקל בשום סירה', did: () => 'אספת 50 מטבעות ברצף בלי להיתקל בשום סירה' },
+  vip: { goal: 'לאסוף 150 מטבעות ברצף בלי להיתקל בשום סירה', did: () => 'אספת 150 מטבעות ברצף בלי להיתקל בשום סירה' },
   honey: { goal: 'שייט רומנטי עד הסוף בלי אף התנגשות', did: () => 'שייט רומנטי עד הסוף בלי אף התנגשות' },
 };
 // weather sets: each ride draws one, so the same street feels different from ride to ride
@@ -629,7 +629,8 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .coach{position:relative;display:none;width:max-content;max-width:none;margin:0 auto 12px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);color:#fff;font:800 15px/1.15 'Rubik',sans-serif;padding:8px 15px;border-radius:14px;border:3px solid #ffc928;box-shadow:0 4px 0 #8a5a00,0 8px 16px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.25);text-shadow:0 2px 0 rgba(0,0,0,.3);animation:bob2 .9s ease-in-out infinite;white-space:nowrap;pointer-events:none}
 .coach:after{content:'';position:absolute;left:50%;bottom:-10px;width:14px;height:14px;margin-left:-7px;background:#0b2a6b;border-right:3px solid #ffc928;border-bottom:3px solid #ffc928;transform:rotate(45deg);border-bottom-right-radius:3px}
 .biz .coach{display:block;position:absolute;bottom:100%;left:50%;margin:0 0 12px;transform:translateX(-50%);animation:none;z-index:4;white-space:normal;width:max-content;max-width:190px;text-align:center}
-.biz .coinb .coach{bottom:calc(100% + 10px);margin:0;font-size:14px;padding:6px 12px;animation:cbob 1.1s ease-in-out infinite}
+.biz .coinb .coach{bottom:auto;top:calc(100% + 22px);margin:0;font-size:14px;padding:6px 12px;animation:cbob 1.1s ease-in-out infinite;z-index:6}
+.biz .coinb .coach:after{bottom:auto;top:-10px;transform:rotate(225deg)}
 @keyframes cbob{50%{transform:translateX(-50%) translateY(-4px)}}
 /* guided tour: the screen dims, the part being explained is lit up in a gold frame, and the SIAM TOURS agent explains it */
 #tour{position:absolute;inset:0;z-index:40;direction:rtl}
@@ -1487,6 +1488,7 @@ export class Meta {
     const pts = new Map(); let st = null, pinch = null; this.dragged = false;
     const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     view.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary) { pts.clear(); pinch = null; } // a new touch: forget anything left from the last one
       pts.set(e.pointerId, local(e));
       if (pts.size === 1) { st = { x: e.clientX, y: e.clientY, px: this.px, py: this.py }; this.dragged = false; }
       if (pts.size === 2) {
@@ -1515,7 +1517,9 @@ export class Meta {
       if (pts.size === 1) { const [p] = [...pts.values()]; const r = view.getBoundingClientRect(); st = { x: p[0] + r.left, y: p[1] + r.top, px: this.px, py: this.py }; }
       if (!pts.size) { st = null; setTimeout(() => (this.dragged = false), 0); }
     };
-    view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+    view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end); view.addEventListener('lostpointercapture', end);
+    window.addEventListener('pointerup', (e) => { if (pts.has(e.pointerId)) end(e); });
+    view.addEventListener('touchend', (e) => { if (!e.touches.length) { pts.clear(); pinch = null; st = null; setTimeout(() => (this.dragged = false), 0); } });
     view.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), x, y); }, { passive: false });
     view.addEventListener('dblclick', (e) => { const [x, y] = local(e); zoomAt(this.zoom > 1.5 ? 1 : 2, x, y); });
     view.addEventListener('click', (e) => { if (this.dragged) { e.stopPropagation(); e.preventDefault(); } }, true);

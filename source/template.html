@@ -35,6 +35,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
+<div id="rotate" aria-hidden="true"><div><svg viewBox="0 0 64 64" width="72" height="72"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="#ffc928" stroke-width="4"/><path d="M50 40a18 18 0 01-18 18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M28 54l4 4-4 4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><b>סובבו את הטלפון</b><span>המשחק עובד במצב עומד</span></div></div>
+<style>#rotate{display:none;position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#1f4fae,#0b2a6b);color:#fff;align-items:center;justify-content:center;text-align:center;font-family:Rubik,sans-serif}
+#rotate div{display:flex;flex-direction:column;align-items:center;gap:8px}#rotate b{font-size:24px;font-weight:800}#rotate span{font-size:16px;opacity:.85}
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){#rotate{display:flex}}</style>
 <div id="app"><div id="stage">
 <canvas id="c" aria-label="SIAM RUSH game view"></canvas>
 
