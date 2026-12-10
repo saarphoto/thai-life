@@ -1703,9 +1703,10 @@ export class Meta {
       <button class="alt" id="lBoss">🧪 מצב יוצר: 50 מיליון ฿ ורמה 40</button>
       <button class="alt" id="lFull">🧪 מצב בדיקה: השלם את העיר הנוכחית ל־100%</button></div>
       <button class="alt" id="lNew" style="border-color:#d43a5a;color:#d43a5a;box-shadow:0 4px 0 #d43a5a">משחק חדש מההתחלה</button>
-      <button class="alt" id="lOk">סגור</button>`, () => {
+      <button class="alt" id="lOk">סגור</button><p class="small" style="margin:10px 0 0;opacity:.6">גרסה 10.12 · 15:00</p>`, () => {
       $('lOk').onclick = () => this.closeSheet();
       $('pSave').onclick = () => { const v = $('pName').value.replace(/\s+/g, ' ').trim().slice(0, 14); m.pname = v || 'המטייל'; $('pName').blur(); this.persist(); this.setBars(); this.sound.click(); this.closeSheet(); this.toast('השם נשמר'); };
+      for (const ev of ['keydown', 'keyup', 'keypress']) $('pName').addEventListener(ev, (e) => e.stopPropagation());
       $('pName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('pSave').click(); } };
       for (const b of document.querySelectorAll('.avpick')) b.onclick = () => { m.avatar = b.dataset.av; this.persist(); this.setBars(); this.sound.click(); this.openLevel(); };
       // test mode is hidden from players: five taps on the medal show or hide the test buttons (remembered on this device)
