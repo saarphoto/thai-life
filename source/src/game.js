@@ -288,7 +288,7 @@ export class Game {
     const steel = new THREE.MeshStandardMaterial({ color: 0x2f3a4a, metalness: 0.5, roughness: 0.5 });
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d');
     x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(0, 0, 512, 128, 24); x.fill();
-    x.fillStyle = '#0b2a6b'; x.font = "800 64px Rubik, Fredoka, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText('השיא שלך', 256, 68);
+    x.fillStyle = '#0b2a6b'; x.font = "800 64px Rubik, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText('השיא שלך', 256, 68);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     for (const side of [-1, 1]) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), steel); pole.position.set(side * 3.9, 1.3, 0); g.add(pole);

@@ -177,7 +177,6 @@ export class Sound {
     o.start(t0); o2.start(t0); o.stop(t0 + dec + 0.05); o2.stop(t0 + dec + 0.05);
   }
   // Upbeat, light adventure loop for the maps: C G Am F, bouncing bass, marimba arpeggios, a catchy hook, shaker and soft claps.
-  // the intro story: cinematic minor-key drama (lost luggage), then a hopeful lift ('rise') on the last two slides
   boom(when, f = 55, vol = 0.22) {
     const t0 = this.t + when, o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(f * 2.2, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.25);
@@ -191,23 +190,58 @@ export class Sound {
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
     o.connect(f); f.connect(g); g.connect(this.amb); o.start(t0); o.stop(t0 + dur + 0.05);
   }
-  storyHit() { if (this.ctx && this.ambOn) { this.boom(0.02, this.storyMood === 'rise' ? 65.4 : 55, 0.26); } }
+  // a little reed voice (clarinet-ish square wave through a soft filter, with a touch of vibrato) for the story tune
+  reed(freq, when, dur, vol, bend = 0) {
+    const t0 = this.t + when, o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(), v = this.ctx.createOscillator(), vg = this.ctx.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(freq, t0); if (bend) o.frequency.linearRampToValueAtTime(freq * Math.pow(2, bend / 12), t0 + dur);
+    v.frequency.value = 5.5; vg.gain.value = freq * 0.012; v.connect(vg); vg.connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 1500; f.Q.value = 0.8;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02); g.gain.setValueAtTime(vol, t0 + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(f); f.connect(g); g.connect(this.amb); o.start(t0); v.start(t0); o.stop(t0 + dur + 0.05); v.stop(t0 + dur + 0.05);
+  }
+  // a woodblock / pizzicato click
+  tock(when, f = 1800, vol = 0.05) { this.noise(0.03, { vol, f, q: 6, type: 'bandpass', when, dest: this.amb }); }
+  // each new story picture: a soft cartoon 'bloop' (no cinematic booms)
+  storyHit() {
+    if (!this.ctx || !this.ambOn) return;
+    const t0 = this.t + 0.02, o = this.ctx.createOscillator(), g = this.ctx.createGain(), up = this.storyMood === 'rise';
+    o.type = 'sine'; o.frequency.setValueAtTime(up ? 420 : 640, t0); o.frequency.exponentialRampToValueAtTime(up ? 880 : 320, t0 + 0.16);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+    o.connect(g); g.connect(this.amb); o.start(t0); o.stop(t0 + 0.25);
+  }
+  // the intro story, light and playful: 'oops' (lost luggage) is a bouncy comic minor tune with an oom-pah bass,
+  // a little reed melody that slides down at the end of each phrase ('wah-wah') and woodblock ticks;
+  // 'rise' (the last two pictures) turns sunny: major chords, marimba hook and claps
   updateStory() {
     if (this._an < this.t) this._an = this.t + 0.05; // a stalled frame: skip the missed beats, never fire them in a burst
-    const rise = this.storyMood === 'rise', step = 60 / (rise ? 96 : 78) / 2;
+    const rise = this.storyMood === 'rise', step = 60 / (rise ? 124 : 116) / 2;
     const N = (m) => 261.63 * Math.pow(2, m / 12);
-    // dark: Am F C E (the E major chord keeps the tension) · rise: C G Am F
-    const chords = rise ? [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]] : [[-3, 0, 4], [-7, -3, 0], [0, 4, 7], [-8, -4, -1]];
+    // oops: Dm A7 Dm A7 | Gm Dm A7 Dm · rise: C F G C
+    const oopsCh = [[2, 5, 9], [1, 4, 7], [2, 5, 9], [1, 4, 7], [7, 10, 14], [2, 5, 9], [1, 4, 7], [2, 5, 9]];
+    const oopsMel = [
+      [14, null, 12, null, 9, null, 10, 9], [7, null, null, 4, 7, null, 9, null],
+      [14, null, 12, 14, 17, null, 14, null], [13, null, 10, null, 9, null, 7, null],
+      [10, null, 14, null, 19, null, 17, 14], [17, null, 14, null, 12, 14, 12, 9],
+      [13, null, 16, null, 13, null, 10, null], [9, null, 'w', null, null, null, null, null],
+    ];
+    const riseCh = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]];
+    const riseMel = [[12, 16, 19, null, 16, null, 19, 21], [21, null, 19, 17, 16, null, 12, null], [14, 17, 19, null, 23, null, 21, 19], [24, null, 19, null, 16, null, null, null]];
     while (this._an < this.t + 0.4) {
-      const s = this._as, when = this._an - this.t, bar = Math.floor(s / 8) % 4, ch = chords[bar], i = s % 8;
-      if (i === 0) { for (const n of ch) this.string(N(n - 12), when, step * 8.4, rise ? 0.018 : 0.022); this.string(N(ch[0] - 24), when, step * 8.4, 0.03); }
-      // ostinato pulse on the root, low and urgent
-      this.pluck(N(ch[0] - 12), when, i % 2 ? 0.035 : 0.05, 0.22, 'sawtooth');
-      if (!rise && (i === 0 || i === 3 || i === 6)) this.boom(when, 55, i === 0 ? 0.2 : 0.1);
-      if (rise) {
-        if (i === 0 || i === 4) this.boom(when, 65.4, 0.1);
-        this.pluck(N(ch[[0, 1, 2, 1, 2, 0, 1, 2][i]] + 12), when, 0.03, 0.35);
-        this.noise(0.04, { vol: i % 2 ? 0.02 : 0.01, f: 8000, q: 1, type: 'highpass', when, dest: this.amb });
+      const s = this._as, when = this._an - this.t, i = s % 8;
+      if (!rise) {
+        const bar = Math.floor(s / 8) % 8, ch = oopsCh[bar], m = oopsMel[bar][i];
+        // oom-pah: low root on 1 and 5, a light chord stab on 3 and 7
+        if (i === 0 || i === 4) this.pluck(N(ch[0] - 24 + (i === 4 ? 7 : 0)), when, 0.09, 0.28, 'triangle');
+        if (i === 2 || i === 6) for (const n of ch) this.pluck(N(n), when, 0.02, 0.12, 'square');
+        if (i % 2) this.tock(when, i === 3 || i === 7 ? 1300 : 2200, 0.035);
+        if (m === 'w') this.reed(N(9), when, step * 6, 0.05, -5); // the comic slide down: 'wah-wah-waaah'
+        else if (m != null) this.reed(N(m), when, step * 1.6, 0.045);
+      } else {
+        const bar = Math.floor(s / 8) % 4, ch = riseCh[bar], m = riseMel[bar][i];
+        if (i === 0 || i === 4) this.pluck(N(ch[0] - 24), when, 0.09, 0.3, 'triangle');
+        if (i === 2 || i === 6) { for (const n of ch) this.pluck(N(n), when, 0.018, 0.14, 'square'); this.noise(0.06, { vol: 0.05, f: 1600, q: 0.8, type: 'bandpass', when, dest: this.amb }); }
+        if (m != null) this.pluck(N(m), when, 0.06, 0.4);
+        this.noise(0.03, { vol: i % 2 ? 0.018 : 0.01, f: 8000, q: 1, type: 'highpass', when, dest: this.amb });
       }
       this._as++; this._an += step;
     }

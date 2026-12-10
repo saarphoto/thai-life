@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>THAI LIFE — Bangkok Tuk Tuk Rush</title>
+<title>SIAM RUSH — The Thai Adventure</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon180.png">
+<link rel="preload" as="image" href="assets/logo.webp">
 <link rel="preload" as="image" href="assets/poster.webp" fetchpriority="high">
-<meta property="og:title" content="THAI LIFE — משחק הטוק טוק של תאילנד">
+<meta property="og:title" content="SIAM RUSH — הרפתקה בתאילנד">
 <meta property="og:description" content="נוסעים בטוק טוק דרך בנגקוק, האיים והים של תאילנד. בחסות SIAM TOURS">
 <meta property="og:image" content="https://saarphoto.github.io/thai-life/assets/og.jpg">
 <meta property="og:type" content="website">
@@ -13,16 +16,16 @@
 <meta name="theme-color" content="#2a1640">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Kanit:wght@600&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@600&family=Rubik:wght@500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: sunny, cheeky arcade energy — a sponsored holiday game, never corporate.
    IDEA: a Bangkok street seen from the back seat of a tuk-tuk; UI = enamel shop signs.
    PICTURE: the live 3D street fills the whole portrait frame at all times.
-   COLOUR and TYPE: Siam Tours navy #0b2a6b + turquoise #14c1b8, gold #ffc928 for money, coral #ff6f91 for hearts; Fredoka.
+   COLOUR and TYPE: Siam Tours navy #0b2a6b + turquoise #14c1b8, gold #ffc928 for money, coral #ff6f91 for hearts; Rubik (ExtraBold for headings, numbers and buttons).
    LAYOUT: 9:16 stage centred; HUD hugs the top safe area, overlays are one centred card. */
 :root{--navy:#0b2a6b;--teal:#14c1b8;--gold:#ffc928;--coral:#ff6f91;--cream:#fff6e6;--ink:#0b2a6b;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0a1f4f;font:16px/1.4 'Fredoka','Rubik','Trebuchet MS',system-ui,sans-serif;color:var(--ink);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1f4f;font:500 16px/1.4 'Rubik','Trebuchet MS',system-ui,sans-serif;color:var(--ink);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 html{background:#2a1640}body{background:#2a1640 url(assets/poster.webp) center/cover no-repeat}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{position:fixed;inset:0;display:flex;justify-content:center;align-items:center}
@@ -34,7 +37,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </head>
 <body>
 <div id="app"><div id="stage">
-<canvas id="c" aria-label="Bangkok Tuk Tuk Rush game view"></canvas>
+<canvas id="c" aria-label="SIAM RUSH game view"></canvas>
 
 <style>
 #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;pointer-events:none;transition:opacity .3s}
@@ -70,7 +73,7 @@ body:not([data-screen=play]) #hud{opacity:0}
 .pow .ring .arc{fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-dasharray:106.8}
 .pow .ico{position:absolute;inset:13px}.pow.t .ico{inset:auto;left:50%;bottom:-6px;width:24px;height:24px;margin-left:-12px;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .pow .ico svg{width:100%;height:100%}
-.pow b{position:absolute;inset:0;display:grid;place-items:center;font:700 30px/1 'Fredoka','Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);font-variant-numeric:tabular-nums;padding-bottom:2px}
+.pow b{position:absolute;inset:0;display:grid;place-items:center;font:700 30px/1 'Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);font-variant-numeric:tabular-nums;padding-bottom:2px}
 #hint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 205px);transform:translate(-50%,10px);background:rgba(11,42,107,.86);color:#fff;font-weight:600;font-size:18px;padding:10px 18px;border-radius:16px;white-space:normal;width:max-content;max-width:86%;text-align:center;line-height:1.3;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;border:2px solid rgba(255,255,255,.5)}
 #hint.on{opacity:1;transform:translate(-50%,0)}
 #popups{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -84,7 +87,7 @@ body:not([data-screen=play]) #hud{opacity:0}
 #goldFx.on{display:block}
 #goldFx .rays{position:absolute;left:50%;top:42%;width:900px;height:900px;margin:-450px 0 0 -450px;background:repeating-conic-gradient(rgba(255,214,70,.55) 0 8deg,rgba(255,214,70,0) 8deg 20deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);animation:gRays 2.2s ease-out forwards}
 @keyframes gRays{0%{opacity:0;transform:scale(.2) rotate(0)}18%{opacity:1;transform:scale(1) rotate(20deg)}60%{opacity:1}80%{opacity:0;transform:scale(1.2) rotate(90deg)}100%{opacity:0}}
-#goldFx .gcard{position:absolute;left:50%;top:42%;width:250px;height:150px;margin:-75px 0 0 -125px;border-radius:16px;background:linear-gradient(135deg,#fff3b0,#ffc928 45%,#d99a00);border:4px solid #fff;box-shadow:0 0 40px #ffd23f,0 0 90px rgba(255,200,40,.7),0 10px 30px rgba(0,0,0,.4);overflow:hidden;text-align:right;direction:rtl;padding:14px 18px;box-sizing:border-box;font-family:Rubik,Fredoka,sans-serif;animation:gCard 2.2s cubic-bezier(.2,1.3,.4,1) forwards}
+#goldFx .gcard{position:absolute;left:50%;top:42%;width:250px;height:150px;margin:-75px 0 0 -125px;border-radius:16px;background:linear-gradient(135deg,#fff3b0,#ffc928 45%,#d99a00);border:4px solid #fff;box-shadow:0 0 40px #ffd23f,0 0 90px rgba(255,200,40,.7),0 10px 30px rgba(0,0,0,.4);overflow:hidden;text-align:right;direction:rtl;padding:14px 18px;box-sizing:border-box;font-family:Rubik,sans-serif;animation:gCard 2.2s cubic-bezier(.2,1.3,.4,1) forwards}
 #goldFx .gcard b{display:block;font-size:34px;font-weight:800;color:#0b2a6b;line-height:1}
 #goldFx .gcard i{display:block;font-style:normal;font-weight:700;font-size:22px;color:#7a4a00;margin-top:6px}
 #goldFx .gcard em{position:absolute;left:0;right:0;bottom:0;background:#0b2a6b;color:#ffd23f;font-style:normal;font-weight:700;font-size:26px;padding:4px 18px;direction:ltr;text-align:right}
@@ -93,7 +96,7 @@ body:not([data-screen=play]) #hud{opacity:0}
 @keyframes gCard{0%{transform:scale(.1) rotateY(540deg);opacity:0}25%{transform:scale(1.12) rotateY(0);opacity:1}33%{transform:scale(1)}62%{transform:scale(1);opacity:1}82%{transform:translate(110px,-290px) scale(.15);opacity:.9}100%{transform:translate(110px,-290px) scale(.1);opacity:0}}
 #goldFx .gtitle{position:absolute;left:0;right:0;top:calc(42% + 92px);text-align:center;font:800 40px Rubik,sans-serif;color:#ffd23f;-webkit-text-stroke:2px #0b2a6b;text-shadow:0 4px 0 #0b2a6b,0 0 24px rgba(255,210,60,.9);direction:rtl;animation:gTitle 3s ease-out forwards}
 @keyframes gTitle{0%,15%{opacity:0;transform:scale(.5)}28%{opacity:1;transform:scale(1.1)}35%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
-#mult{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 106px);transform:translateX(-50%);font:800 22px Fredoka,sans-serif;color:#ffd23f;background:rgba(11,42,107,.8);border:2px solid #ffd23f;border-radius:14px;padding:0 10px;opacity:0;transition:opacity .25s;pointer-events:none;text-shadow:0 2px 0 #7a4a00}
+#mult{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 106px);transform:translateX(-50%);font:800 22px Rubik,sans-serif;color:#ffd23f;background:rgba(11,42,107,.8);border:2px solid #ffd23f;border-radius:14px;padding:0 10px;opacity:0;transition:opacity .25s;pointer-events:none;text-shadow:0 2px 0 #7a4a00}
 #mult.on{opacity:1}
 #mult.pop{animation:mpop .45s cubic-bezier(.2,1.6,.4,1)}
 #mult.drop{animation:mdrop .45s}
@@ -101,7 +104,7 @@ body:not([data-screen=play]) #hud{opacity:0}
 @keyframes mdrop{0%{transform:translateX(-50%) scale(1);color:#ff6f91}100%{transform:translateX(-50%) scale(.8)}}
 #speedfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:not([data-screen=play]) #brakeBtn,body:not([data-screen=play]) #gold{display:none}
-#gold{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 100px);display:flex;align-items:center;gap:6px;background:rgba(11,42,107,.78);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:3px 8px;pointer-events:none;color:#fff;font:700 14px Fredoka,sans-serif;transition:opacity .4s}
+#gold{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 100px);display:flex;align-items:center;gap:6px;background:rgba(11,42,107,.78);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:3px 8px;pointer-events:none;color:#fff;font:700 14px Rubik,sans-serif;transition:opacity .4s}
 #gold svg{width:28px;height:18px}
 #gold.ready{border-color:#ffd23f;box-shadow:0 0 12px #ffd23f;color:#ffd23f}
 #gold.off{opacity:0}
@@ -117,7 +120,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 #brakeBtn{display:none!important;position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:66px;height:66px;border-radius:50%;background:rgba(11,42,107,.85);border:3px solid #bfe7ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;color:#fff;z-index:2}
 #brakeBtn svg{width:26px;height:26px}
 #brakeBtn span{font:700 11px Rubik,sans-serif;margin-top:1px}
-#brakeBtn b{position:absolute;top:-6px;left:-6px;background:#bfe7ff;color:#0b2a6b;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font:800 14px Fredoka,sans-serif}
+#brakeBtn b{position:absolute;top:-6px;left:-6px;background:#bfe7ff;color:#0b2a6b;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font:800 14px Rubik,sans-serif}
 #brakeBtn.empty{opacity:.45;border-color:#888}
 #brakeBtn.nope{animation:nope .4s}
 @keyframes nope{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -179,7 +182,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .logo{margin:0;font-size:clamp(46px,15vw,62px);line-height:.95;font-weight:700;color:var(--gold);-webkit-text-stroke:3px var(--navy);text-shadow:0 5px 0 var(--navy);letter-spacing:.5px}
 .sub{display:inline-block;margin:10px 0 0;background:var(--teal);color:#fff;font-weight:700;font-size:15px;padding:4px 12px;border-radius:10px;transform:rotate(-2deg);box-shadow:0 3px 0 var(--navy)}
 .story{margin:14px 4px 6px;font-size:16px;line-height:1.4;color:#24345f}
-.big{display:block;width:100%;margin:14px 0 6px;padding:14px;font-size:28px;font-weight:700;color:var(--navy);background:linear-gradient(180deg,#ffe27a,#ffc928);border-radius:18px;box-shadow:0 6px 0 #c98a00,0 10px 18px rgba(201,138,0,.35);letter-spacing:1px}
+.big{display:block;width:100%;margin:14px 0 6px;padding:14px;font:800 28px/1.1 'Rubik',sans-serif;color:var(--navy);background:linear-gradient(180deg,#ffe98f 0%,#ffd23f 48%,#ffbf1a 100%);border-radius:20px;box-shadow:inset 0 3px 0 rgba(255,255,255,.6),inset 0 -4px 0 rgba(201,138,0,.35),0 6px 0 #c98a00,0 10px 18px rgba(201,138,0,.35);letter-spacing:.3px}
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #c98a00}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px;font-size:13px;color:#24345f}
 .how div{background:#fff;border-radius:12px;padding:6px 4px;border:2px solid #e9dcc2}
@@ -193,7 +196,9 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .disclaimer{font-size:11px;color:#7a86a0;margin:8px 0 0}
 .h2{margin:0 0 6px;font-size:34px;font-weight:700;color:var(--navy)}
 .btns{display:grid;gap:10px;margin-top:12px}
-.btn{padding:12px;border-radius:14px;font-size:19px;font-weight:600;background:#fff;color:var(--navy);border:3px solid var(--navy);box-shadow:0 4px 0 var(--navy)}
+.btn{padding:12px;border-radius:16px;font:700 19px/1.1 'Rubik',sans-serif;background:linear-gradient(180deg,#fff,#eef3fb);color:var(--navy);border:3px solid var(--navy);box-shadow:inset 0 -3px 0 rgba(11,42,107,.08),0 4px 0 var(--navy)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--navy)}
+.big .ic,.btn .ic{width:1.05em;height:1.05em;vertical-align:-.16em;margin:0 .12em}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--navy)}
 .note{font-size:13px;color:#5a6a8a;margin:4px 0 0}
 .comboBig{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;animation:comboIn 1.5s cubic-bezier(.2,1.4,.4,1) forwards}
@@ -216,6 +221,9 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .omini{display:flex;justify-content:center;gap:18px;font-size:15px;color:#4a5a7a;margin:6px 0 0}.omini b{color:#0b2a6b;font-variant-numeric:tabular-nums}
 #oGoal.near{display:flex;align-items:center;gap:10px;text-align:right;background:#fff6dc;border:2px solid #ffc94a;border-radius:14px;padding:8px 10px;margin:8px 0 4px}
 #oGoal.near.ready{background:#e3f8ea;border-color:#38c172}
+#oGoal.act{cursor:pointer;box-shadow:0 4px 0 #2a9d5c;transition:transform .1s}#oGoal.act:active{transform:translateY(3px);box-shadow:0 1px 0 #2a9d5c}
+#oGoal .ncta{flex:none;display:flex;align-items:center;gap:4px;background:linear-gradient(180deg,#4fdc8a,#25a35e);color:#fff;font:800 15px/1 'Rubik',sans-serif;padding:9px 12px;border-radius:12px;box-shadow:0 3px 0 #1c7a46}
+#oGoal .ncta svg{width:14px;height:14px}
 #oGoal .ni{font-size:28px;line-height:1;flex:none}
 #oGoal .nt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #oGoal .nt b{font-size:15px;color:#0b2a6b}
@@ -235,7 +243,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .rwcard .rwrays{position:absolute;left:50%;top:150px;width:700px;height:700px;margin:-350px 0 0 -350px;background:repeating-conic-gradient(rgba(255,201,40,.28) 0 10deg,transparent 10deg 20deg);animation:rwspin 14s linear infinite;pointer-events:none}
 @keyframes rwspin{to{transform:rotate(360deg)}}
 .rwcard .h2{margin:16px 0 2px;animation:fxpop .6s .25s cubic-bezier(.2,1.6,.4,1) both}
-.rwwhy{margin:4px 0 2px;font-size:17px;font-weight:700;color:#0b6f88}.rwwhy:before{content:'✅ '}
+.rwwhy{margin:4px 0 2px;font-size:17px;font-weight:700;color:#0b6f88}.rwwhy:before{content:'';display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;margin-left:5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%2338c172' stroke='%230b2a6b' stroke-width='2'/%3E%3Cpath d='M10 16.5l4 4 8-9' stroke='%23fff' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .rwtag{display:inline-block;margin:-12px 0 12px;padding:6px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:900;font-size:20px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 #rwin.fail .rwtag{background:#d43a5a}
 #rwin.fail .rwrays{background:repeating-conic-gradient(rgba(120,140,170,.16) 0 10deg,transparent 10deg 20deg);animation-duration:40s}
@@ -249,12 +257,22 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .record{display:inline-block;background:var(--coral);color:#fff;font-weight:700;padding:3px 12px;border-radius:10px;transform:rotate(-2deg);margin-bottom:6px}
 .msg{font-size:17px;color:#24345f;margin:2px 0}
 @media (max-height:640px){.card{padding:14px 14px 12px;border-radius:22px}.logo{font-size:42px}.story{font-size:14px;margin:8px 2px 4px}.big{padding:10px;font-size:24px;margin:10px 0 4px}.how{font-size:12px}.keys,.disclaimer{display:none}.powered{margin-top:8px}.stats{gap:6px;margin:8px 0 2px}.stat b{font-size:18px}.stat.hero b{font-size:28px}.h2{font-size:28px}}
-#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#2a1640 url(assets/poster.webp) center/cover no-repeat;color:#fff;z-index:9;transition:opacity .5s;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 7vh) 24px calc(env(safe-area-inset-bottom,0px) + 34px)}
+#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#2a1640 url(assets/poster.webp) center/cover no-repeat;color:#fff;z-index:9;transition:opacity .5s;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 4vh) 24px calc(env(safe-area-inset-bottom,0px) + 28px)}
 #loading:after{content:'';position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(transparent,rgba(20,10,40,.85));pointer-events:none}
 #loading>*{position:relative;z-index:1}
 #loading.done{opacity:0;pointer-events:none}
-#loading .logo{font:700 64px/1 'Fredoka','Rubik',sans-serif;letter-spacing:2px;color:#ffd23f;-webkit-text-stroke:6px #0b2a6b;paint-order:stroke fill;text-shadow:0 6px 0 #0b2a6b,0 0 30px rgba(255,180,60,.6)}
-#loading .logo small{display:block;margin-top:8px;font:800 17px/1.2 'Rubik',sans-serif;letter-spacing:0;color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#loading .tlogo{width:min(78%,340px);height:auto;filter:drop-shadow(0 10px 18px rgba(20,8,50,.55));animation:tlin .8s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes tlin{from{opacity:0;transform:scale(.7) translateY(-10px)}to{opacity:1;transform:none}}
+.logoimg{display:block;width:min(70%,240px);margin:0 auto 4px}
+/* the title screen's play button: a fat purple pill in a gold frame with a gold play disc */
+.playgo{display:flex;align-items:center;gap:14px;padding:10px 34px 10px 12px;border-radius:999px;background:linear-gradient(180deg,#9b3df0,#6a1fc4);border:5px solid #ffc928;box-shadow:0 7px 0 #c98d00,0 12px 24px rgba(0,0,0,.4),inset 0 3px 0 rgba(255,255,255,.35);animation:pgpulse 1.6s ease-in-out infinite}
+.playgo b{font:900 38px/1 'Rubik',sans-serif;color:#fff;text-shadow:0 3px 0 rgba(60,10,110,.6)}
+.playgo .pg-ic{width:52px;height:52px;border-radius:50%;background:linear-gradient(180deg,#ffe066,#ffb300);box-shadow:inset 0 -3px 0 rgba(150,80,0,.35);display:grid;place-items:center}
+.playgo .pg-ic svg{width:28px;height:28px;margin-left:4px;filter:drop-shadow(0 2px 0 rgba(150,80,0,.4))}
+.playgo:active{transform:translateY(4px);box-shadow:0 3px 0 #c98d00}
+@keyframes pgpulse{50%{transform:scale(1.04)}}
+#loading .lpow{font:600 13px/1 'Rubik',sans-serif;color:rgba(255,255,255,.85);text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#loading.ready #loadTrack,#loading.ready #loadTxt{display:none}
 #loading .lbot{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 #loadTrack{width:72%;max-width:280px;height:14px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
 #loadBar{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .3s}
@@ -264,8 +282,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 
 <div class="overlay" id="start" role="dialog" aria-label="התחלה">
   <div class="card">
-    <h1 class="logo">THAI LIFE</h1>
-    <div class="sub">BANGKOK TUK TUK RUSH</div>
+    <img class="logoimg" src="assets/logo_s.webp" alt="SIAM RUSH">
     <p class="story">איבדת את המזוודה. איבדת את הכסף. אבל תאילנד מחכה לך! תרוויח באט ותציל את החופשה!</p>
     <button class="big" id="playBtn">שחק</button>
     <div class="how">
@@ -328,7 +345,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 <button id="mapBtn" aria-label="חזרה למפה">🗺️</button>
 <style>#mapBtn{position:absolute;right:64px;top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.92);font-size:22px;display:none;place-items:center;box-shadow:0 3px 0 rgba(11,42,107,.35);z-index:4;padding:0}
 body[data-screen=play] #mapBtn,body[data-screen=intro] #mapBtn{display:grid}</style>
-<div id="loading"><div class="logo">THAI LIFE<small>מסע בטוק טוק דרך תאילנד</small></div><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען…</div></div></div>
+<div id="loading"><img class="tlogo" src="assets/logo.webp" alt="SIAM RUSH — The Thai Adventure"><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען…</div><button id="playGo" class="playgo" hidden><span class="pg-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></span><b>שחק</b></button><div class="lpow">בחסות <strong>SIAM TOURS</strong></div></div></div>
 </div></div>
 <script>/*__GAME__*/</script>
 </body>

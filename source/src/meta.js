@@ -12,7 +12,7 @@ const gw = (r, m, f, p) => (r.sx === 'f' ? f : r.sx === 'p' ? p : m);
 // mood: '' regular, 'h' happy, 's' disappointed (a missing mood picture falls back to the regular one, then to the emoji)
 export const riderFace = (r, cls = '', mood = '') =>
   `<span class="face ${cls}${mood === 's' ? ' sad' : ''}"><img src="assets/rider_${r.id}${mood ? '_' + mood : ''}.webp" alt="" onerror="if(!this.dataset.f&&${mood ? 1 : 0}){this.dataset.f=1;this.src='assets/rider_${r.id}.webp'}else this.parentNode.classList.add('noimg')"><i>${r.icon}</i></span>`;
-const GAME_URL = 'https://claude.ai/artifact/L3EytDNqqeCCQgejmhZrHV';
+const GAME_URL = 'https://saarphoto.github.io/thai-life/';
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 const CAP_H = 6;                 // a business holds at most 6 hours of income, so players come back to collect
@@ -338,17 +338,17 @@ const CSS = `
 @keyframes sway{50%{transform:rotate(2.5deg)}}
 .biz .sale .post{position:absolute;bottom:-14px;width:7px;height:34px;background:linear-gradient(90deg,#6b3a17,#a0612d,#6b3a17);border-radius:3px;z-index:-1}
 .biz .sale .board{display:flex;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#fff,#f3eee4);border:3px solid #d62839;border-radius:8px;padding:3px 9px 4px;box-shadow:0 5px 0 rgba(0,0,0,.28),inset 0 0 0 2px #fff;white-space:nowrap;margin-bottom:16px}
-.biz .sale b{font:800 15px/1 'Fredoka','Rubik',sans-serif;letter-spacing:1.5px;color:#fff;background:#d62839;border-radius:4px;padding:3px 7px 2px;margin-top:-1px}
-.biz .sale .what{font:700 12px/1.2 'Fredoka','Rubik',sans-serif;color:var(--navy)}
-.biz .sale .pr{display:flex;align-items:center;gap:3px;font:800 15px/1 'Fredoka',sans-serif;color:#1f8a4c}.biz .sale .pr.no{color:#b03a3a}
+.biz .sale b{font:800 15px/1 'Rubik',sans-serif;letter-spacing:1.5px;color:#fff;background:#d62839;border-radius:4px;padding:3px 7px 2px;margin-top:-1px}
+.biz .sale .what{font:700 12px/1.2 'Rubik',sans-serif;color:var(--navy)}
+.biz .sale .pr{display:flex;align-items:center;gap:3px;font:800 15px/1 'Rubik',sans-serif;color:#1f8a4c}.biz .sale .pr.no{color:#b03a3a}
 .biz .sale .pr i.bc{width:16px;height:16px;font-size:10px}
-.biz .sign{position:relative;margin-top:-14%;font:700 13px/1 'Fredoka','Rubik',sans-serif;white-space:nowrap;padding:4px 10px;border-radius:6px;letter-spacing:.3px;z-index:1}
+.biz .sign{position:relative;margin-top:-14%;font:700 13px/1 'Rubik',sans-serif;white-space:nowrap;padding:4px 10px;border-radius:6px;letter-spacing:.3px;z-index:1}
 .biz .sign.s1{background:linear-gradient(180deg,#b97a45,#8a5229);color:#fff3dc;border:2px solid #5c3415;transform:rotate(-2deg);box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .biz .sign.s2{background:#fff6e6;color:#0b6f88;border:3px solid #14c1b8;box-shadow:0 3px 0 rgba(11,42,107,.35)}
 .biz .sign.s3{background:#1a1440;color:#fff;border:2px solid #ff5fc8;box-shadow:0 0 8px #ff5fc8,0 0 2px #fff inset;text-shadow:0 0 6px #ff9be3,0 0 2px #fff;animation:neon 2.4s infinite}
 @keyframes neon{0%,92%,100%{opacity:1}94%{opacity:.6}96%{opacity:1}97%{opacity:.7}}
 .biz .sign.s4{background:linear-gradient(180deg,#ffe27a,#ffb800);color:#5a3300;border:2px solid #fff3b0;padding:5px 12px;border-radius:8px;box-shadow:0 0 0 3px #a86b00,0 4px 0 3px rgba(0,0,0,.3),0 0 14px rgba(255,201,40,.8);background-image:radial-gradient(circle,#fff 1.5px,transparent 2px),linear-gradient(180deg,#ffe27a,#ffb800);background-size:10px 100%,100% 100%;background-position:5px -9px,0 0;background-repeat:repeat-x,no-repeat}
-.goalsbtn{position:relative}.goalsbtn em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:700 12px/20px 'Fredoka',sans-serif;font-style:normal;border:2px solid #fff}
+.goalsbtn{position:relative}.goalsbtn em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:700 12px/20px 'Rubik',sans-serif;font-style:normal;border:2px solid #fff}
 .biz .bar2{width:70%;height:8px;border-radius:6px;background:rgba(11,42,107,.55);border:2px solid #fff;overflow:hidden;margin-top:-6px;position:relative}
 .biz .bar2 i{display:block;height:100%;background:linear-gradient(90deg,#ffc928,#ff9f1c)}
 .sheet .sprbig{width:130px;height:130px;object-fit:contain;margin:-60px auto 0;display:block;filter:drop-shadow(0 8px 8px rgba(0,0,0,.3))}
@@ -479,17 +479,17 @@ i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:no
 .ppgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f7efd9;border-radius:16px;padding:12px;background-image:repeating-linear-gradient(0deg,transparent 0 22px,rgba(11,42,107,.05) 22px 23px)}
 .ppc{position:relative;background:none;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--navy)}
 .stamp{--ink:#c0392b;width:112px;height:112px;border-radius:50%;border:4px double var(--ink);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(var(--rot,-8deg));font-weight:800;line-height:1.05;position:relative;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 70%);opacity:.92}
-.stamp .se{font-size:30px}.stamp .sn{font-size:16px}.stamp .sd{font-size:11px;font-weight:700;opacity:.85;margin-top:2px;font-family:'Fredoka',sans-serif}
+.stamp .se{font-size:30px}.stamp .sn{font-size:16px}.stamp .sd{font-size:11px;font-weight:700;opacity:.85;margin-top:2px;font-family:'Rubik',sans-serif}
 .stamp.gold{--ink:#b8860b;background:radial-gradient(circle,#fff3c4,#ffd76a 70%);border-color:#b8860b;box-shadow:0 0 18px rgba(255,201,40,.7);opacity:1}
 .stamp.gold:after{content:'✓ הושלם';position:absolute;bottom:-9px;background:#1fae5b;color:#fff;font-size:12px;border-radius:10px;padding:2px 8px;transform:rotate(6deg)}
 .stamp.empty{--ink:#b9ad92;border-style:dashed;border-width:3px;opacity:.75}
-.ppc .pct{font:800 15px 'Fredoka',sans-serif}.ppc .pctbar{width:92px;height:7px;border-radius:5px;background:#e6dcc6;overflow:hidden}.ppc .pctbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
+.ppc .pct{font:800 15px 'Rubik',sans-serif}.ppc .pctbar{width:92px;height:7px;border-radius:5px;background:#e6dcc6;overflow:hidden}.ppc .pctbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
 .ring{--p:0;width:120px;height:120px;border-radius:50%;margin:4px auto 6px;display:grid;place-items:center;background:conic-gradient(var(--teal) calc(var(--p)*1%),#e6dcc6 0)}
-.ring b{width:92px;height:92px;border-radius:50%;background:var(--cream);display:grid;place-items:center;font:800 30px 'Fredoka',sans-serif;color:var(--navy)}
+.ring b{width:92px;height:92px;border-radius:50%;background:var(--cream);display:grid;place-items:center;font:800 30px 'Rubik',sans-serif;color:var(--navy)}
 .pparts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;text-align:right}
 .ppart{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:15px;color:var(--navy)}
-.ppart .bar{margin:0;height:9px}.ppart b{font:700 14px 'Fredoka',sans-serif}
-.pcnt{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);border-radius:12px;padding:0 10px;height:44px;font:800 16px 'Fredoka',sans-serif;color:var(--navy);box-shadow:0 3px 0 rgba(11,42,107,.35)}
+.ppart .bar{margin:0;height:9px}.ppart b{font:700 14px 'Rubik',sans-serif}
+.pcnt{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);border-radius:12px;padding:0 10px;height:44px;font:800 16px 'Rubik',sans-serif;color:var(--navy);box-shadow:0 3px 0 rgba(11,42,107,.35)}
 .pin .pp100{position:absolute;top:calc(100% + 2px);white-space:nowrap;font-size:12px;background:#fff;color:var(--navy);border-radius:10px;padding:1px 8px;margin-top:2px;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .slam{animation:slam .55s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes slam{0%{transform:scale(2.6) rotate(-30deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(var(--rot,-8deg));opacity:1}}
@@ -506,9 +506,9 @@ i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:no
 .story-css{}
 #story{position:absolute;inset:0;z-index:20;background:#2a1640 url(assets/poster.webp) center/cover;overflow:hidden;transition:opacity .5s;direction:rtl}
 #story.out{opacity:0;pointer-events:none}
-#story .st-img{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity .8s}
+#story .st-img{position:absolute;inset:0;background-size:cover;background-position:center top;transform-origin:50% 15%;opacity:0;transition:opacity .8s}
 #story .st-img.on{opacity:1;animation:kb 7s ease-out forwards}
-@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,-2%)}}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.035)}} /* a slow, gentle drift: the whole picture stays in frame */
 #story .st-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;z-index:2;background:rgba(11,42,107,.65);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:5px 14px;font-size:15px;font-weight:600}
 #story .st-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:60px 18px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(180deg,rgba(11,42,107,0),rgba(11,42,107,.85) 45%);text-align:center}
 #story .st-cap p{color:#fff;font-size:22px;font-weight:700;line-height:1.35;margin:0 0 10px;text-shadow:0 2px 6px rgba(0,0,0,.5);min-height:60px}
@@ -864,7 +864,7 @@ export class Meta {
   <div class="cityview" id="cityView"><div class="citypan" id="cityPan"><img class="mapimg" id="cityBg" alt=""><div id="cityItems"></div></div></div>
   ${this.topbar('c', true)}
   <div class="bottombar">
-    <div class="coach" id="coachRide">👇 הנסיעה הראשונה שלך מתחילה כאן</div>
+    <div class="coach" id="coachRide">בחר איך יוצאים לנסיעה הראשונה</div>
     <div class="rtop"><button class="iconbtn" id="upBtn" aria-label="שדרוגים">⚡</button><span class="sp"></span><button class="rpill" id="riderBox" aria-label="בחירת נוסע"></button></div>
     <div class="rcards"><button class="rcard st" id="rideBtn"><span class="art"></span><b></b></button><button class="rcard sea" id="seaBtn" style="display:none"><span class="art"></span><b></b></button></div>
   </div>
@@ -930,11 +930,11 @@ export class Meta {
         { el: () => q('[data-wallet]'), t: 'הכסף שלך', x: 'כאן רואים כמה באט יש לך. כל נסיעה ממלאת את הארנק.' },
         { el: () => q('[data-lvl]'), t: 'הרמה שלך', x: 'כל נסיעה וכל עסק שאתה בונה מעלים אותך ברמה. ברמות גבוהות נפתחים יעדים חדשים בתאילנד.' },
         { el: () => q('.biz[data-k="shake"]') || q('.biz'), t: 'עסקים למכירה', x: 'עם הכסף מהנסיעות קונים עסקים. כל עסק מרוויח לך כסף גם כשאתה לא משחק, ואפשר לשדרג אותו עד 4 רמות.' },
-        { el: () => $('rideBtn'), t: 'יוצאים לדרך!', x: `כאן מתחילים נסיעה ב${veh}: מחליקים ימינה ושמאלה, אוספים מטבעות ונזהרים מהמכשולים.` },
+        { el: () => $('rideBtn'), t: 'נסיעה בכביש', x: `כאן יוצאים לנסיעה ב${veh}: מחליקים ימינה ושמאלה, אוספים מטבעות ונזהרים מהמכשולים.` },
+        { el: () => (seaOn ? $('seaBtn') : null), t: 'או שייט על המים', x: 'מעדיף מים? בכל יעד יש גם מסלול שייט, עם כלי שייט ומכשולים משלו. בוחרים מה שבא לך.' },
       ] },
       { key: 'rider', on: ob >= 1, steps: [
         { el: () => $('riderBox'), t: 'בוחרים נוסע', x: 'לכל נוסע יש בקשה משלו, ומי שעומד בה מקבל טיפ גדול. לחיצה כאן מחליפה נוסע.' },
-        { el: () => (seaOn ? $('seaBtn') : null), t: 'מסלול על המים', x: 'בכל יעד יש גם מסלול על המים, עם כלי שייט ומכשולים משלו.' },
       ] },
       { key: 'goals', on: ob >= 2, steps: [
         { el: () => q('[data-goals]'), t: 'המשימות בעיר', x: 'כאן רואים כמה מהעיר כבר השלמת, ואת המשימות שנשארו.' },
@@ -1150,7 +1150,7 @@ export class Meta {
     const c = this.city(); this.show('cityScr'); if (this.fxCity) this.fxCity.setCity(c.id);
     if (this.onCityShown) this.onCityShown();
     $('cityView').classList.add('loading'); $('cityBg').onload = () => $('cityView').classList.remove('loading'); $('cityBg').src = c.img; if ($('cityBg').complete) $('cityView').classList.remove('loading');
-    { const sea = !!SEA[c.id] && this.obStage() > 0;
+    { const sea = !!SEA[c.id]; // both routes from the very first visit: the player picks road or water
       $('rideBtn').querySelector('b').textContent = CARD[c.id] ? CARD[c.id][0] : `נסיעה ב${c.street}`;
       $('rideBtn').querySelector('.art').style.backgroundImage = `url(assets/card_${c.id}_street.webp)`;
       $('seaBtn').style.display = sea ? '' : 'none'; $('seaBtn').parentNode.classList.toggle('one', !sea);
@@ -1419,14 +1419,15 @@ export class Meta {
   // a picture of the last ride to send to friends (WhatsApp / Facebook), with a link to the game
   async share(g) {
     const c = this.city(), W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const x = cv.getContext('2d'), F = "'Rubik','Fredoka',Arial,sans-serif";
+    const x = cv.getContext('2d'), F = "'Rubik',Arial,sans-serif";
     const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b2a6b'); bg.addColorStop(1, '#0b6f88'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/story3.webp'; }); x.globalAlpha = 0.35; x.drawImage(im, 0, 0, W, W * im.height / im.width); x.globalAlpha = 1; } catch (e) {}
     const shade = x.createLinearGradient(0, 300, 0, H); shade.addColorStop(0, 'rgba(11,42,107,0)'); shade.addColorStop(0.5, 'rgba(11,42,107,.92)'); x.fillStyle = shade; x.fillRect(0, 0, W, H);
     x.textAlign = 'center'; x.direction = 'rtl';
-    x.fillStyle = '#ffc928'; x.font = `800 110px ${F}`; x.fillText('THAI LIFE', W / 2, 180);
-    x.fillStyle = '#fff'; x.font = `700 46px ${F}`; x.fillText(`${c.name} · ${c.street}`, W / 2, 260);
-    const HEAD = { gold: '🎫 תפסתי את כרטיס הזהב!', record: '🏆 שיא אישי חדש!', perfect: '✨ נסיעה מושלמת!', finish: '🏁 סיימתי את המסלול!', ride: '🛺 יצאתי לנסיעה' };
+    try { const lg = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/logo.webp'; }); const lw = 380; x.drawImage(lg, (W - lw) / 2, 18, lw, lw * lg.height / lg.width); }
+    catch (e) { x.fillStyle = '#ffc928'; x.font = `900 110px ${F}`; x.fillText('SIAM RUSH', W / 2, 200); }
+    x.fillStyle = '#fff'; x.font = `700 44px ${F}`; x.fillText(`${c.name} · ${this.onWater() ? SEA[c.id].name : c.street}`, W / 2, 452);
+    const HEAD = { gold: 'תפסתי את כרטיס הזהב!', record: 'שיא אישי חדש!', perfect: 'נסיעה מושלמת!', finish: 'סיימתי את המסלול!', ride: 'יצאתי לנסיעה' };
     x.fillStyle = '#ffc928'; x.font = `800 82px ${F}`; x.fillText(HEAD[g.achv] || HEAD.ride, W / 2, 560);
     x.fillStyle = '#fff'; x.font = `800 120px ${F}`; x.fillText(`${fmt(g.earnings)} ฿`, W / 2, 720);
     const stats = [[`${Math.min(100, Math.round((g.dist / g.stageLen) * 100))}%`, 'מסלול'], [`x${g.maxMult || 1}`, 'מכפיל'], [`${g.hitsTaken || 0}`, 'התנגשויות']];
@@ -1435,12 +1436,12 @@ export class Meta {
     x.fillStyle = '#fff'; x.font = `600 34px ${F}`; x.fillText('שחקו בחינם: ' + GAME_URL.replace('https://', ''), W / 2, 1190);
     x.fillStyle = '#bfe7fb'; x.font = `600 36px ${F}`; x.fillText('Powered by SIAM TOURS', W / 2, 1265);
     const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
-    const file = new File([blob], 'thai-life.png', { type: 'image/png' });
-    const text = `הרווחתי ${fmt(g.earnings)} ฿ בנסיעה אחת ב־THAI LIFE! חושבים שאתם יכולים יותר? 🛺 ${GAME_URL}`;
+    const file = new File([blob], 'siam-rush.png', { type: 'image/png' });
+    const text = `הרווחתי ${fmt(g.earnings)} ฿ בנסיעה אחת ב־SIAM RUSH! חושבים שאתם יכולים יותר? ${GAME_URL}`;
     // inside Claude the page saves through the downloads capability (on iPhone this opens the share sheet); a plain browser uses Web Share
     try {
       const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-      if (dl) { await dl.save({ filename: 'thai-life.png', data: blob }); this.toast('📤 שלח את התמונה לחברים'); return; }
+      if (dl) { await dl.save({ filename: 'siam-rush.png', data: blob }); this.toast('📤 שלח את התמונה לחברים'); return; }
     } catch (e) { if (e && e.code === 'declined') return; }
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
@@ -1576,7 +1577,7 @@ export class Meta {
     for (const k of BIZ_ORDER) {
       const b = cs.biz[k]; if (b.lv >= 4 || b.bld) continue;
       const cost = this.cost(c, k, b.lv + 1), name = this.bizName(c, k, b.lv + 1) || this.bizName(c, k, 1), ic = this.bizIcon(c, k);
-      if (w >= cost) out.push({ p: 2, ready: true, icon: ic, head: 'יש לך מספיק כסף!', txt: b.lv ? `לשדרג ל${name}` : `לפתוח ${name}`, frac: 1 });
+      if (w >= cost) out.push({ p: 2, ready: true, icon: ic, head: 'יש לך מספיק כסף!', txt: b.lv ? `לשדרג ל${name}` : `לפתוח ${name}`, frac: 1, act: { biz: k }, cta: b.lv ? 'לשדרוג' : 'לקנייה' });
       else out.push({ p: cut(w / cost), icon: ic, head: 'אתה ממש קרוב!', txt: `חסרים לך רק ${fmt(cost - w)} ฿ ${b.lv ? 'לשדרוג ל' : 'ל'}${name}`, frac: cut(w / cost) });
     }
     if (nx && !m.reveal.includes(nx.id) && nx.travel) {
@@ -1585,7 +1586,7 @@ export class Meta {
       if (w < t.baht) need.push(`${fmt(t.baht - w)} ฿`);
       if (m.stars < t.stars) need.push(`${t.stars - m.stars} ${STAR}`);
       const fr = Math.min(m.lvl >= nx.level ? 1 : (m.lvl - 1 + m.xp / xpFor(m.lvl)) / (nx.level - 1), cut(w / t.baht), cut(m.stars / t.stars));
-      if (!need.length) out.push({ p: 3, ready: true, icon: t.icon, head: `אפשר לטוס ל${nx.name}!`, txt: 'כל הדרישות מוכנות, היעד הבא מחכה לך במפה', frac: 1 });
+      if (!need.length) out.push({ p: 3, ready: true, icon: t.icon, head: `אפשר לטוס ל${nx.name}!`, txt: 'כל הדרישות מוכנות, היעד הבא מחכה לך במפה', frac: 1, act: { world: true }, cta: 'למפה' });
       else out.push({ p: fr + 0.05, icon: t.icon, head: `${nx.name} מתקרבת!`, txt: `חסרים לך ${need.join(' · ')}`, frac: fr });
     }
     const xl = xpFor(m.lvl) - m.xp, xf = cut(m.xp / xpFor(m.lvl));

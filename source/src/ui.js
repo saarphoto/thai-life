@@ -180,13 +180,17 @@ export class UI {
     $('oTitle').textContent = g.won ? `סיימת את ${street}!` : ''; $('oTitle').hidden = !g.won;
     const st = g.rideStars != null ? g.rideStars : g.won ? g.hearts : -1;
     $('oStars').innerHTML = st > 0 ? [1, 2, 3].map((i) => `<span class="${i <= st ? 'on' : ''}">★</span>`).join('') : '';
-    $('oRecord').hidden = !(g.newRecord || g.newRunRecord);
-    $('oRecord').textContent = g.newRecord ? 'שיא מרחק חדש!' : 'שיא רווחים חדש!';
+    // only a real earnings record gets the ribbon (the card no longer shows distance, so a distance record means nothing here)
+    $('oRecord').hidden = !(g.newRunRecord && g.earnings > 0);
+    $('oRecord').textContent = 'שיא רווחים חדש!';
     const ng = g.nearGoal && g.nearGoal();
     if (ng) {
       $('oGoal').className = 'near' + (ng.ready ? ' ready' : '');
-      $('oGoal').innerHTML = `<span class="ni">${ng.icon}</span><span class="nt"><b>${ng.head}</b><small>${ng.txt}</small><i><u style="width:${Math.round(ng.frac * 100)}%"></u></i></span>`;
-    } else { $('oGoal').className = 'note'; $('oGoal').textContent = mi.next || ''; }
+      $('oGoal').innerHTML = `<span class="ni">${ng.icon}</span><span class="nt"><b>${ng.head}</b><small>${ng.txt}</small>${ng.act ? '' : `<i><u style="width:${Math.round(ng.frac * 100)}%"></u></i>`}</span>${ng.act ? `<span class="ncta">${ng.cta}<svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ''}`;
+      // a goal you can act on right now is a button: it goes straight to buying that business (or to the map for the next trip)
+      $('oGoal').classList.toggle('act', !!ng.act);
+      $('oGoal').onclick = ng.act ? () => { if (this.onGoal) this.onGoal(ng.act); } : null;
+    } else { $('oGoal').className = 'note'; $('oGoal').onclick = null; $('oGoal').textContent = mi.next || ''; }
     $('againBtn').textContent = `${mi.veh || '🛺'} נסיעה נוספת`;
     const card = () => {
       this.show('over');

@@ -1,4 +1,4 @@
-# THAI LIFE — source
+# SIAM RUSH — The Thai Adventure (formerly THAI LIFE) — source
 
 A Hebrew mobile browser runner and city-builder for SIAM TOURS (owner: Saar, GitHub `saarphoto`). Everything the player sees is in this repository:
 
@@ -31,7 +31,7 @@ The Google Fonts request is blocked in the sandbox, so tests fall back to system
 
 1. Copy `dist/index.html` and any new or changed files in `dist/assets/` into the repository root (`/index.html`, `/assets/`), and copy changed `src/`, `template.html` etc. back into `/source/`.
 2. Commit, then push to both `main` and `gh-pages` (`git push origin main` and `git push origin main:gh-pages`).
-3. Also republish the Claude artifact: slug `9a2dbcee-ba29-4737-80d3-7819c9af0aa0`, `shared_live: "public"`, `artifact_title: "THAI LIFE — Bangkok Tuk Tuk Rush"` (read the live `base_version` with get_artifact first). The artifact is the older link (https://claude.ai/artifact/L3EytDNqqeCCQgejmhZrHV); the GitHub site is the main one.
+3. Also republish the Claude artifact: slug `9a2dbcee-ba29-4737-80d3-7819c9af0aa0`, `shared_live: "public"`, `artifact_title: "SIAM RUSH — The Thai Adventure"` (read the live `base_version` with get_artifact first). The artifact is the older link (https://claude.ai/artifact/L3EytDNqqeCCQgejmhZrHV); the GitHub site is the main one.
 
 ## Map of the code
 
@@ -51,7 +51,8 @@ The Google Fonts request is blocked in the sandbox, so tests fall back to system
 - City model bundles `assets/city_*.js` set `window.__CITY_<name>` to `{ key: base64 GLB }`. New bundles in this round: `city_cnxforest.js` (log, boulder), `city_usmbeach.js` (atv, castle, lounger, surf).
 - New 3D models come from Higgsfield (`gpt_image_2_6` picture, then `tripo_h3_1_image_to_3d`), then: `tools/slim2.mjs`, gltf-transform `weld`, `simplify` (ratio about 0.01), `resize` 512 (768 for the player's vehicle), `webp`, `meshopt`.
 - Building sprites `assets/biz_<city>_<business><level>.webp` are 384 px, transparent, base at the bottom. After changing any, run `tools/bizanch.py` to regenerate `src/bizanch.js`.
-- `assets/poster.webp` is the loading screen and `assets/og.jpg` the link preview image.
+- `assets/poster.webp` is the title screen picture, `assets/logo.webp` the SIAM RUSH logo over it, `assets/og.jpg` the link preview image, `assets/icon180.png` / `favicon.png` the app icons.
+- `src/icons.js`: the game's own SVG icon set; every emoji that reaches the screen is swapped for one of these (or dropped) automatically.
 
 ## State at the end of the last session (10 Dec 2026)
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { rv } from './util.js';
 
-export const FONTS = { latin: "'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif", thai: "'Kanit', 'Thonburi', 'Leelawadee UI', sans-serif", thaiOK: false };
+export const FONTS = { latin: "'Rubik', 'Trebuchet MS', Arial, sans-serif", thai: "'Kanit', 'Thonburi', 'Leelawadee UI', sans-serif", thaiOK: false };
 let maxAniso = 4;
 export function setAniso(n) { maxAniso = Math.min(8, n || 4); }
 
@@ -405,7 +405,7 @@ export function ticketTexture() {
   g.fillStyle = '#0b2a6b'; g.fillRect(0, 170, 512, 86);
   g.setLineDash([10, 10]); g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.beginPath(); g.moveTo(380, 10); g.lineTo(380, 246); g.stroke(); g.setLineDash([]);
   g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  const he = "'Rubik', 'Fredoka', Arial, sans-serif";
+  const he = "'Rubik', Arial, sans-serif";
   g.textAlign = 'right'; g.direction = 'rtl';
   g.fillStyle = '#0b2a6b'; g.font = `800 66px ${he}`; g.fillText('סיאם טורס', 352, 72);
   g.font = `700 46px ${he}`; g.fillStyle = '#7a4a00'; g.fillText('כרטיס זהב', 352, 130);

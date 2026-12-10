@@ -18,6 +18,7 @@ import { track } from './analytics.js';
 import { Particles } from './particles.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
+import { iconize } from './icons.js';
 import { Input } from './input.js';
 import { loadSave, writeSave } from './storage.js';
 import { seedPlay } from './util.js';
@@ -32,7 +33,8 @@ async function loadFonts() {
   const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
   try {
     await wait(Promise.all([
-      document.fonts.load(`700 40px Fredoka`, 'THAI LIFE ฿'),
+      document.fonts.load(`800 40px Rubik`, 'SIAM ฿ 0123'),
+      document.fonts.load(`900 40px Rubik`, 'שחק'),
       document.fonts.load(`600 40px Kanit`, 'กขค'),
       document.fonts.load(`700 40px Rubik`, 'שחק'),
     ]), 3000);
@@ -46,6 +48,7 @@ function webglOK() {
 
 const T0 = performance.now(), MARK = {}; window.__marks = MARK;
 async function boot() {
+  iconize(); // the game's own icons everywhere instead of phone emoji
   if (!webglOK()) { progress(0, 'במכשיר או בדפדפן הזה WebGL כבוי, ולכן המשחק לא יכול לעלות. נסה בספארי או בכרום.'); $('loading').classList.add('err'); return; }
   progress(0.05, 'טוען גופנים…');
   // start the big model files downloading right away, side by side, instead of one after another later in the boot
@@ -574,6 +577,8 @@ async function boot() {
     if (kept) meta.toast(`+${kept.toLocaleString('en-US')} ฿ נשמרו`);
   };
   $('menuBtn').addEventListener('click', toMap);
+  // the end card's ready goal: back to the city and straight into buying that business (or to the Thailand map)
+  ui.onGoal = (act) => { toMap(); setTimeout(() => { if (act.biz) meta.openBiz(act.biz); else if (act.world) meta.showWorld(); }, 300); };
   $('shareBtn').addEventListener('click', () => { sound.click(); meta.share(game); });
   $('pauseMapBtn').addEventListener('click', toMap);
   $('mapBtn').addEventListener('click', (e) => { e.stopPropagation(); toMap(); });
@@ -590,8 +595,16 @@ async function boot() {
   // the game opens on the Thailand map; the very first visit gets the one-line story card
   document.addEventListener('pointerdown', () => { sound.init(); sound.setMuted(save.muted); }, { once: true, capture: true });
   meta.showWorld();
-  if (!save.runs && !save.meta.intro) meta.welcome();
-  $('loading').classList.add('done');
+  // the title screen: logo over the poster and one big play button. The tap also lets the phone play sound,
+  // so the story opens with its music instead of starting silent
+  const L = $('loading'), go = $('playGo');
+  L.classList.add('ready'); go.hidden = false;
+  go.onclick = (e) => {
+    e.stopPropagation(); go.onclick = null;
+    sound.init(); sound.setMuted(save.muted); sound.click();
+    if (!save.runs && !save.meta.intro) meta.welcome();
+    L.classList.add('done');
+  };
 
   // ---------- speed lines: streaks from the vanishing point that grow with speed (and blaze during turbo) ----------
   const sfx = $('speedfx'), sctx = sfx.getContext('2d'); const streaks = [];

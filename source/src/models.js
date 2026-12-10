@@ -1506,16 +1506,16 @@ export function makePowerUp(type) {
 export const ITEM_LABELS = {
   magnet: ['מגנט', '#7dffb0'], shield: ['מגן', '#ffd27a'], turbo: ['טורבו', '#ffb020'],
   multiplier: ['כסף כפול', '#ffe14d'], heart: ['לב נוסף', '#ff8fae'], toastie: ['לב נוסף', '#ff8fae'],
-  sticky: ['סטיקי רייס 🧲', '#7dffb0'], chayen: ['גשם מטבעות', '#ffb070'], songkran: ['מגן מים', '#7fd3ff'],
+  sticky: ['סטיקי רייס', '#7dffb0'], chayen: ['גשם מטבעות', '#ffb070'], songkran: ['מגן מים', '#7fd3ff'],
   ticket: ['+500 ฿', '#7fffee'], brake: ['בלם נוסף', '#bfe7ff'], kite: ['עפיפון', '#ff9a6b'], mystery: ['הפתעה', '#d4b3ff'],
-  L0: ['אות ס', '#ffd23f'], L1: ['אות י', '#ffd23f'], L2: ['אות א', '#ffd23f'], L3: ['אות ם', '#ffd23f'], ramp: ['קפיצה ▲', '#ffd23f'], trap: ['⛔ גשר! לא לקפוץ', '#ff6b6b'], invuln: ['בלתי פגיע!', '#ffb020'], 
+  L0: ['אות ס', '#ffd23f'], L1: ['אות י', '#ffd23f'], L2: ['אות א', '#ffd23f'], L3: ['אות ם', '#ffd23f'], ramp: ['קפיצה ▲', '#ffd23f'], trap: ['גשר! לא לקפוץ', '#ff6b6b'], invuln: ['בלתי פגיע!', '#ffb020'], 
 };
 export function makeItemLabel(kind) {
   const def = ITEM_LABELS[kind]; if (!def) return null;
   const [text, color] = def;
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
   const x = cv.getContext('2d');
-  x.font = '800 60px Rubik, Fredoka, Arial, sans-serif'; x.direction = 'rtl';
+  x.font = '800 60px Rubik, Arial, sans-serif'; x.direction = 'rtl';
   const w = Math.min(500, x.measureText(text).width + 56);
   x.fillStyle = 'rgba(11,42,107,0.82)';
   const rx = (512 - w) / 2;
@@ -1538,7 +1538,7 @@ export function makeRoofSign() {
   const gr = x.createLinearGradient(0, 0, 0, 160); gr.addColorStop(0, '#16d6cc'); gr.addColorStop(1, '#0fa59d');
   x.fillStyle = '#0b2a6b'; x.beginPath(); x.roundRect(0, 0, 512, 160, 34); x.fill();
   x.fillStyle = gr; x.beginPath(); x.roundRect(8, 8, 496, 144, 28); x.fill();
-  x.fillStyle = '#ffffff'; x.font = "800 88px Rubik, Fredoka, Arial, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+  x.fillStyle = '#ffffff'; x.font = "800 88px Rubik, Arial, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
   x.fillText('סיאם טורס', 230, 86);
   x.save(); x.translate(448, 80); x.rotate(-0.6); x.fillStyle = '#ffd23f';
   x.beginPath(); x.moveTo(-34, 0); x.lineTo(34, 0); x.lineWidth = 10; x.strokeStyle = '#ffd23f'; x.stroke();
@@ -1572,9 +1572,9 @@ export function makeBillboardTexture(img, i, mirror = false) {
   x.fillStyle = 'rgba(11,42,107,0.88)'; x.beginPath(); x.roundRect(px, py, pw, ph, 28); x.fill();
   x.lineWidth = 6; x.strokeStyle = '#14c1b8'; x.stroke();
   x.textAlign = 'center'; x.direction = 'rtl'; x.textBaseline = 'middle';
-  x.fillStyle = '#ffffff'; x.font = "800 70px Rubik, Fredoka, Arial, sans-serif"; x.fillText('סיאם', px + pw / 2, py + 78);
+  x.fillStyle = '#ffffff'; x.font = "800 70px Rubik, Arial, sans-serif"; x.fillText('סיאם', px + pw / 2, py + 78);
   x.fillStyle = '#14c1b8'; x.fillText('טורס', px + pw / 2, py + 152);
-  x.fillStyle = '#ffd23f'; x.font = "700 34px Rubik, Fredoka, Arial, sans-serif"; x.fillText(BB_LINES[i % BB_LINES.length], px + pw / 2, py + 236);
+  x.fillStyle = '#ffd23f'; x.font = "700 34px Rubik, Arial, sans-serif"; x.fillText(BB_LINES[i % BB_LINES.length], px + pw / 2, py + 236);
   // little plane
   x.save(); x.translate(px + (mirror ? pw - 40 : 40), py + 40); x.rotate(-0.6); x.fillStyle = '#ffd23f';
   x.beginPath(); x.moveTo(-22, 0); x.lineTo(22, 0); x.lineWidth = 7; x.strokeStyle = '#ffd23f'; x.stroke();
@@ -1629,7 +1629,7 @@ function martTexture() {
   x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(0, 0, 512, 256, 28); x.fill();
   x.fillStyle = '#1f4fd1'; x.beginPath(); x.roundRect(10, 10, 492, 236, 22); x.fill();
   x.fillStyle = '#ffd23f'; x.fillRect(10, 168, 492, 22); x.fillStyle = '#ff4fa3'; x.fillRect(10, 190, 492, 10);
-  x.fillStyle = '#ffd23f'; x.font = "900 120px Fredoka, Rubik, Arial, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#ffd23f'; x.font = "900 120px Rubik, Arial, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText('24', 120, 96);
   x.fillStyle = '#ffffff'; x.font = "800 62px Rubik, Arial, sans-serif"; x.direction = 'rtl';
   x.fillText('מיני', 360, 62); x.fillText('מרקט', 360, 128);
