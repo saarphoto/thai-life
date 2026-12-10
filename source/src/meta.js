@@ -866,15 +866,9 @@ export class Meta {
   // gameplay modifiers for the next run in the current city
   mods() {
     const c = this.city(), s = this.cs(c.id).biz;
-    const up = (id) => UPGRADES.find((u) => u.id === id).val[this.upLevel(id)];
     return {
-      bigCoin: 10,
-      turboAdd: up('turbocash')[1],
-      turboCash: up('turbocash')[0],
-      magDur: up('magnet'),
-      finishPct: up('finish'),
-      shields: up('shield'),
-      revive: up('revive'),
+      bigCoin: 10, // ride upgrades were taken out: every ride plays the same, money goes to businesses and cities
+      turboAdd: 0,
       magnet: 0,
       hearts: 3,
       brakes: 0,
@@ -1061,7 +1055,7 @@ export class Meta {
   ${this.topbar('c', true)}
   <div class="bottombar">
     <div class="coach" id="coachRide">בחר איך יוצאים לנסיעה הראשונה</div>
-    <div class="rtop"><button class="iconbtn" id="upBtn" aria-label="שדרוגים">⚡</button><span class="sp"></span><button class="rpill" id="riderBox" aria-label="בחירת נוסע"></button></div>
+    <div class="rtop"><span class="sp"></span><button class="rpill" id="riderBox" aria-label="בחירת נוסע"></button></div>
     <div class="rcards"><button class="rcard st" id="rideBtn"><span class="art"></span><b></b></button><button class="rcard sea" id="seaBtn" style="display:none"><span class="art"></span><b></b></button></div>
   </div>
 </div>
@@ -1077,9 +1071,7 @@ export class Meta {
     $('rideBtn').onclick = () => go('street');
     $('seaBtn').onclick = () => go('sea');
     $('riderBox').onclick = () => { this.sound.click(); this.briefBack = false; this.openRiders(); };
-    $('upBtn').onclick = () => { this.sound.click(); this.openUpgrades(); };
     $('wGo').onclick = () => { this.sound.click(); this.showCity(); };
-    $('wUp').onclick = () => { this.sound.click(); this.openUpgrades(); };
     $('sheetBg').onclick = () => this.closeSheet();
     window.addEventListener('resize', () => { if (this.screen === 'world') { this.drawFog(1); this.panWorld(0, 0); } });
     // the Thailand map can be dragged a little, like the city map, so nothing hides under the top bar or the screen edge
@@ -1158,9 +1150,6 @@ export class Meta {
         { el: () => q('[data-goals]'), t: 'המשימות בעיר', x: 'כאן רואים כמה מהעיר כבר השלמת, ואת המשימות שנשארו.' },
         { el: () => q('[data-stars]'), t: 'כוכבים', x: 'מקבלים כוכבים על נסיעות טובות. בעזרתם מקצרים בנייה ומשלמים על הטיסה ליעד הבא.' },
         { el: () => q('[data-world]'), t: 'מפת תאילנד', x: 'כאן עוברים בין היעדים ורואים מה נפתח הלאה.' },
-      ] },
-      { key: 'up', on: ob >= 3, steps: [
-        { el: () => $('upBtn'), t: 'שדרוגי נסיעה', x: 'כאן משדרגים את הנסיעה עצמה: יותר לבבות, מגנטים ארוכים ועוד.' },
       ] },
     ];
   }
@@ -1244,7 +1233,7 @@ export class Meta {
   // ---------- Thailand map ----------
   showWorld() {
     this.show('world'); setTimeout(() => this.prefetchCities(), 300);
-    if ($('wUp')) $('wUp').style.visibility = this.obStage() >= 3 ? '' : 'hidden'; // ride upgrades open after a few rides
+    if ($('wUp')) $('wUp').style.visibility = 'hidden'; // ride upgrades were taken out; the empty slot keeps the bottom row centred
     const m = this.save.meta;
     let html = '';
     CITIES.forEach((c, i) => {

@@ -132,8 +132,9 @@ async function boot() {
   game.baseFov = 70;
   if (tukGLB) game.useTukModel(tukGLB.clone(true));
   // SIAM TOURS logo as the tuk-tuk's licence plate
-  const logo = await loadTex('assets/siam_logo.png');
-  if (logo && logo.image) game.addPlate(logo.image);
+  // the logo on the vehicles is off for now (it only showed on some of them); the plate code stays for later
+  // const logo = await loadTex('assets/siam_logo.png');
+  // if (logo && logo.image) game.addPlate(logo.image);
   // generated obstacle models (base64 GLBs bundled in assets/objects.js)
   progress(0.9, 'טוען תנועה…');
   // the traffic and street models (about 4 MB) are not needed for the maps: they download in the background while the
