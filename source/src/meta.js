@@ -416,7 +416,9 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .sqb{position:relative;width:52px;height:52px;border-radius:15px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;box-shadow:0 3px 0 #8a5a00,0 6px 10px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
 .sqb .ic{width:24px;height:24px}.sqb small{font:800 11px/1 'Rubik',sans-serif;color:#fff}
 .sqb em{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:800 12px/20px 'Rubik',sans-serif;font-style:normal;padding:0 5px;border:2px solid #fff}
-.profhead{position:relative;width:110px;margin:0 auto 12px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
+.profhead{position:relative;width:110px;margin:0 auto 12px}
+.sheet .shx{position:sticky;top:0;float:left;z-index:3;width:44px;height:44px;margin:-4px -4px -44px 0;border-radius:50%;border:3px solid #ffc928;background:linear-gradient(#1f4fae,#0b2a6b);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #8a5a00,0 6px 12px rgba(0,0,0,.25);padding:0;transition:transform .14s}
+.sheet .shx:active{transform:scale(.96)}.sheet .shx .ic{width:20px;height:20px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
 .profhead .plv{position:absolute;right:-16px;bottom:-10px;width:42px;height:46px;font-size:17px}
 .pnamebox{display:flex;gap:8px;align-items:center;margin:4px 0 8px}.pnamebox input{flex:1;min-width:0;height:48px;border-radius:14px;border:3px solid #0b2a6b;padding:0 12px;font:800 18px 'Rubik',sans-serif;color:#0b2a6b;direction:rtl;text-align:right;background:#fff;-webkit-user-select:text;user-select:text}
 .pnamebox .pnsave{width:auto;margin:0;padding:10px 18px;font-size:18px}
@@ -1686,7 +1688,7 @@ export class Meta {
     const m = this.save.meta, nx = CITIES.find((c) => c.level > m.lvl);
     let tm = false; try { tm = localStorage.getItem('tl_test') === '1'; } catch (e) {}
     const avs = Object.keys(AVATARS);
-    this.openSheet(`<div class="profhead"><span class="pav big"><img src="assets/${AVATARS[m.avatar] ? m.avatar : 'av_hero'}.webp" alt=""></span><b class="plv" id="lEm">${m.lvl}</b></div>
+    this.openSheet(`<button class="shx" id="lX" aria-label="סגור"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button><div class="profhead"><span class="pav big"><img src="assets/${AVATARS[m.avatar] ? m.avatar : 'av_hero'}.webp" alt=""></span><b class="plv" id="lEm">${m.lvl}</b></div>
       <div class="pnamebox"><input id="pName" maxlength="14" value="${(m.pname || 'המטייל').replace(/"/g, '')}" aria-label="השם שלך"><button class="big pnsave" id="pSave">שמור</button></div>
       ${avs.length > 1 ? `<div class="avgrid">${avs.map((k) => `<button class="avpick${k === (m.avatar || 'av_hero') ? ' on' : ''}" data-av="${k}"><img src="assets/${k}.webp" alt="${AVATARS[k]}"></button>`).join('')}</div>` : ''}
       <h3>רמה ${m.lvl}</h3>
@@ -1705,6 +1707,7 @@ export class Meta {
       <button class="alt" id="lNew" style="border-color:#d43a5a;color:#d43a5a;box-shadow:0 4px 0 #d43a5a">משחק חדש מההתחלה</button>
       <button class="alt" id="lOk">סגור</button><p class="small" style="margin:10px 0 0;opacity:.6">גרסה 10.12 · 15:00</p>`, () => {
       $('lOk').onclick = () => this.closeSheet();
+      $('lX').onclick = () => { this.sound.click(); this.closeSheet(); };
       $('pSave').onclick = () => { const v = $('pName').value.replace(/\s+/g, ' ').trim().slice(0, 14); m.pname = v || 'המטייל'; $('pName').blur(); this.persist(); this.setBars(); this.sound.click(); this.closeSheet(); this.toast('השם נשמר'); };
       for (const ev of ['keydown', 'keyup', 'keypress']) $('pName').addEventListener(ev, (e) => e.stopPropagation());
       $('pName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('pSave').click(); } };
