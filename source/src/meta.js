@@ -232,7 +232,7 @@ const RIDERS = [
 ];
 // the road routes that are not streets: the same passengers in beach words (Koh Samui) and jungle words (Chiang Mai)
 const BEACH_RIDERS = {
-  pack: { name: 'התרמילאי שממהר לשקיעה', goal: 'להגיע לסוף החוף', did: () => 'הבאת אותו בזמן עד סוף החוף' },
+  pack: { goal: 'להגיע לסוף החוף', did: () => 'הבאת אותו בזמן עד סוף החוף' },
   aunt: { goal: 'לאסוף על החול לפחות 5 מטבעות זהב גדולים', did: (g) => `אספת על החול ${g.bigCoins} מטבעות זהב גדולים · 250 ฿ על כל אחד` },
   shake: { goal: 'לשתות את שני שייקי הקוקוס שבדרך', did: () => 'שתית את שני שייקי הקוקוס שבדרך' },
   heavy: { goal: 'לאסוף את שני הלבבות שעל החוף', did: () => 'אספת את שני הלבבות שעל החוף' },
@@ -247,12 +247,12 @@ const BEACH_RIDERS = {
   honey: { goal: 'נסיעה רומנטית לאורך החוף, עד הסוף בלי אף התנגשות', did: () => 'נסעתם לאורך כל החוף בלי אף התנגשות' },
 };
 const JUNGLE_RIDERS = {
-  pack: { name: 'התרמילאי שממהר לחניון', goal: 'להגיע לסוף שביל הג׳ונגל', did: () => 'הבאת אותו עד סוף שביל הג׳ונגל' },
+  pack: { goal: 'להגיע לסוף שביל הג׳ונגל', did: () => 'הבאת אותו עד סוף שביל הג׳ונגל' },
   aunt: { goal: 'לאסוף בג׳ונגל לפחות 5 מטבעות זהב גדולים', did: (g) => `אספת בג׳ונגל ${g.bigCoins} מטבעות זהב גדולים · 250 ฿ על כל אחד` },
   shake: { goal: 'לשתות את שני השייקים שמחכים בשביל', did: () => 'שתית את שני השייקים שחיכו בשביל' },
   heavy: { goal: 'לאסוף את שני הלבבות שבשביל', did: () => 'אספת את שני הלבבות שבשביל' },
   acct: { goal: 'לאסוף 400 מטבעות בנסיעה אחת בג׳ונגל', did: (g) => `אספת ${fmt(g.coinsCollected)} מטבעות בנסיעה אחת בג׳ונגל` },
-  scared: { name: 'התייר שמפחד מהג׳ונגל', goal: 'לעבור את כל הג׳ונגל בלי לשתות אף שייק', did: () => 'עברת את כל הג׳ונגל בלי לשתות אף שייק' },
+  scared: { goal: 'לעבור את כל הג׳ונגל בלי לשתות אף שייק', did: () => 'עברת את כל הג׳ונגל בלי לשתות אף שייק' },
   shanti: { goal: 'לעבור את כל הג׳ונגל בלי לאסוף אף מטבע זהב גדול', did: () => 'עברת את כל הג׳ונגל בלי לאסוף אף מטבע זהב גדול' },
   yoga: { goal: 'לעבור את כל הג׳ונגל עם שלושה לבבות מלאים', did: () => 'עברת את כל הג׳ונגל עם שלושה לבבות מלאים' },
   comp: { goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת בג׳ונגל`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת בג׳ונגל` },
@@ -324,6 +324,8 @@ const GOALS = [
 const CSS = `
 .overlay.screen{padding:0;background:#0b2a6b;align-items:stretch;justify-content:stretch}
 .cityview{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+body.cityload #pins .pin.tap{animation:pintap .5s ease-in-out infinite}
+@keyframes pintap{50%{transform:translate(-50%,-100%) scale(1.12)}}
 .cityview.loading::after{content:'טוען את העיר…';position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);color:#fff;font:700 18px 'Rubik',sans-serif;background:rgba(0,0,0,.35);padding:10px 18px;border-radius:14px;z-index:3;animation:pulseTxt 1.2s ease-in-out infinite}
 @keyframes pulseTxt{50%{opacity:.5}}
 .citypan{position:absolute;left:0;top:0;will-change:transform}
@@ -1026,7 +1028,7 @@ export class Meta {
 
   // ---------- Thailand map ----------
   showWorld() {
-    this.show('world');
+    this.show('world'); setTimeout(() => this.prefetchCities(), 300);
     const m = this.save.meta;
     let html = '';
     CITIES.forEach((c, i) => {
@@ -1043,7 +1045,7 @@ export class Meta {
     for (const p of $('pins').querySelectorAll('.pin')) p.onclick = () => {
       const c = this.city(p.dataset.c); this.sound.click();
       if (!m.reveal.includes(c.id)) { this.openTravel(c); return; }
-      m.city = c.id; this.persist(); this.showCity();
+      p.classList.add('tap'); m.city = c.id; this.persist(); this.showCity();
     };
     for (const b of $('pins').querySelectorAll('.bag')) b.onclick = (e) => {
       e.stopPropagation();
@@ -1146,8 +1148,43 @@ export class Meta {
   }
 
   // ---------- city map ----------
+  // every picture the city screen needs at once: the map, both route cards, each business at its level and the next one,
+  // the building site and the passenger's face. They are fetched and decoded before the screen opens, so it appears whole
+  cityPics(c) {
+    const cs = this.cs(c.id), r = this.rider(), out = [c.img, `assets/card_${c.id}_street.webp`, `assets/rider_${r.id}.webp`];
+    if (SEA[c.id]) out.push(`assets/card_${c.id}_sea.webp`);
+    if (c.sprites) {
+      out.push('assets/biz_bld.webp');
+      for (const k of BIZ_ORDER) { const lv = cs.biz[k].lv; if (lv) out.push(this.spr(c, k, lv)); if (lv < 4) out.push(this.spr(c, k, lv + 1)); }
+    }
+    return out;
+  }
+  prepCity(c) {
+    const pics = (this._pics = this._pics || {});
+    const one = (src) => pics[src] || (pics[src] = new Promise((res) => {
+      const im = new Image(); im.decoding = 'async';
+      const done = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => res(im)); };
+      im.onload = done; im.onerror = () => { delete pics[src]; res(null); }; im.src = src;
+    }));
+    return Promise.all(this.cityPics(c).map((src) => one(src).then((im) => { if (pics[src]) pics[src].done = true; return im; })));
+  }
+  // quietly get every open city ready while the player looks at the map, so a tap on a city opens it at once
+  prefetchCities() { for (const c of CITIES) if (this.save.meta.reveal.includes(c.id)) this.prepCity(c); }
   showCity() {
-    const c = this.city(); this.show('cityScr'); if (this.fxCity) this.fxCity.setCity(c.id);
+    const c = this.city(), token = (this._cityTok = (this._cityTok || 0) + 1);
+    // not everything is in yet: stay on the current screen (the tapped pin pulses) and open the city whole once it is
+    const pics = this._pics || {}, ready = this._forceCity === c.id || this.cityPics(c).every((src) => pics[src] && pics[src].done);
+    this._forceCity = null;
+    if (!ready) {
+      document.body.classList.add('cityload');
+      // a slow connection never leaves the player stuck: after 5 seconds the city opens with whatever has arrived
+      Promise.race([this.prepCity(c), new Promise((r) => setTimeout(r, 5000))]).then(() => {
+        document.body.classList.remove('cityload');
+        if (token === this._cityTok && this.city().id === c.id) { this._forceCity = c.id; this.showCity(); }
+      });
+      return;
+    }
+    this.show('cityScr'); if (this.fxCity) this.fxCity.setCity(c.id);
     if (this.onCityShown) this.onCityShown();
     $('cityView').classList.add('loading'); $('cityBg').onload = () => $('cityView').classList.remove('loading'); $('cityBg').src = c.img; if ($('cityBg').complete) $('cityView').classList.remove('loading');
     { const sea = !!SEA[c.id]; // both routes from the very first visit: the player picks road or water
