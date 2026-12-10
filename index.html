@@ -4,6 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SIAM RUSH — The Thai Adventure</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<script>
+/* auto-update: every version has a build id. On open, on coming back to the tab, and every few minutes, the page asks the
+   site for the newest id (never from the phone's cache). If a newer version is out, the page reloads itself into it,
+   but never in the middle of a ride. Progress lives on the phone, so it is kept. */
+(function () {
+  var B = 'mxhnc97z', busy = false;
+  function go(v) {
+    try { if (sessionStorage.getItem('tl_upd') === v) return; sessionStorage.setItem('tl_upd', v); } catch (e) {}
+    var q = new URLSearchParams(location.search); q.set('v', v);
+    location.replace(location.pathname + '?' + q.toString());
+  }
+  function check() {
+    if (busy || !window.fetch || location.protocol === 'file:') return; busy = true;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      busy = false; if (!j || !j.v || j.v === B) return;
+      var sc = document.body && document.body.dataset.screen;
+      if (sc === 'play' || sc === 'intro') { window.__updWait = j.v; return; } // mid-ride: wait for the ride to end
+      go(j.v);
+    }).catch(function () { busy = false; });
+  }
+  window.__build = B; window.__checkUpdate = check;
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  setInterval(check, 180000);
+  setInterval(function () { var sc = document.body && document.body.dataset.screen; if (window.__updWait && sc !== 'play' && sc !== 'intro') go(window.__updWait); }, 2000);
+})();
+</script>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon180.png">
 <link rel="preload" as="image" href="assets/poster_logo.webp" fetchpriority="high">
