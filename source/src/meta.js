@@ -687,6 +687,19 @@ export class Meta {
   }
 
   // ---------- XP / level / stars ----------
+  // creator mode (Saar's own test link, ?boss=1, or the hidden test buttons): 50 million baht, top level and plenty of stars,
+  // so every business, upgrade and trip can be bought at his own pace. Opening the link again tops the money back up
+  creatorBoost() {
+    const m = this.save.meta;
+    this.save.wallet = Math.max(this.save.wallet, 50000000);
+    if (m.lvl < 40) { m.lvl = 40; m.xp = 0; }
+    m.stars = Math.max(m.stars, 5000);
+    this.save.runs = Math.max(this.save.runs, 3); m.intro = true;
+    m.tour = Object.assign(m.tour || {}, { intro: 1, rider: 1, goals: 1, up: 1 });
+    this.persist(); this.setBars();
+    if (this.screen === 'city') this.renderCity(); else if (this.screen === 'world') this.showWorld();
+    this.toast('<span dir="rtl" style="text-align:center"><b>מצב יוצר הופעל</b><br>כסף 50 מיליון ฿, רמה 40 וחמשת אלפים כוכבים</span>', 3400);
+  }
   addXp(n) {
     const m = this.save.meta; m.xp += n; let up = 0;
     while (m.xp >= xpFor(m.lvl)) { m.xp -= xpFor(m.lvl); m.lvl++; up++; m.stars += 3; }
@@ -1501,6 +1514,7 @@ export class Meta {
       <button class="alt" id="lUsm">🧪 מצב בדיקה: סיימתי את פוקט</button>
       <button class="alt" id="lKpg">🧪 מצב בדיקה: סיימתי את קוסמוי</button>
       <button class="alt" id="lPty">🧪 מצב בדיקה: סיימתי את קופנגן</button>
+      <button class="alt" id="lBoss">🧪 מצב יוצר: 50 מיליון ฿ ורמה 40</button>
       <button class="alt" id="lFull">🧪 מצב בדיקה: השלם את העיר הנוכחית ל־100%</button></div>
       <button class="alt" id="lNew" style="border-color:#d43a5a;color:#d43a5a;box-shadow:0 4px 0 #d43a5a">משחק חדש מההתחלה</button>
       <button class="alt" id="lOk">סגור</button>`, () => {
@@ -1520,6 +1534,7 @@ export class Meta {
       $('lStory').onclick = () => { this.closeSheet(); this.welcome(); };
       $('lTour').onclick = () => { this.closeSheet(); this.maybeTour(true); };
       // testing only (remove before launch): jump to 'Bangkok finished, flown to Chiang Mai'
+      $('lBoss').onclick = () => { this.closeSheet(); this.creatorBoost(); };
       $('lCnx').onclick = () => {
         const b = $('lCnx');
         if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'לדלג לצ׳אנג מאי? לחץ שוב לאישור'; return; }

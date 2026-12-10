@@ -602,7 +602,9 @@ async function boot() {
   go.onclick = (e) => {
     e.stopPropagation(); go.onclick = null;
     sound.init(); sound.setMuted(save.muted); sound.click();
-    if (!save.runs && !save.meta.intro) meta.welcome();
+    let boss = false; try { boss = new URLSearchParams(location.search).has('boss'); } catch (e) {}
+    if (boss) { meta.creatorBoost(); history.replaceState(null, '', location.pathname); } // the creator link: no story, straight in with everything unlocked
+    else if (!save.runs && !save.meta.intro) meta.welcome();
     L.classList.add('done');
   };
 
