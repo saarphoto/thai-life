@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { M, OBSTACLE_BUILDERS, LOW_TYPES, makeGate, makeTukTuk, coinGeometry, makeSpecialCoin, makeMoneyBag, makeHeart, makePowerUp, makeOfficer, POWER_TYPES, makeItemLabel, makeBillboard, fitModel, makeMartSign, makeLantern, makeBridge, makeSeaRamp } from './models.js';
 import { rngs, clamp, lerp, damp, easeInOut } from './util.js';
 import { contactShadowTexture } from './textures.js';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { writeSave } from './storage.js';
 
 export const LANES = [-2.3, 0, 2.3];
@@ -337,6 +338,7 @@ export class Game {
     let k = FIT.fit === 'l' ? FIT.l / size.z : FIT.fit === 'w' ? FIT.w / size.x : Math.min(FIT.w / size.x, FIT.l / size.z);
     k = Math.min(k, FIT.w * 1.15 / size.x);
     if (m.len) k = m.len / Math.max(size.z, size.x); // a city vehicle used as traffic: same size as the player's own
+    if (o.low && size.y * k > 1.15) k = 1.15 / size.y; // anything you jump over stays knee-high, so a clean jump never looks like a crash
     inst.position.set(-c.x, -box.min.y, -c.z);
     if (m.sink) inst.position.y -= size.y * m.sink; // boats and nets sit in the water, not on it
     holder.scale.setScalar(k);
@@ -440,6 +442,19 @@ export class Game {
     const ud = o.group.userData; ud.noLabel.visible = false; ud.top.material = on ? M.chevronRed : M.chevron;
     for (const m of ud.mats || []) { if (m.color) m.color.setHex(on ? 0xff4a4a : 0xffffff); if (m.emissive) { m.emissive.setHex(on ? 0x6a0000 : 0x000000); m.emissiveIntensity = 1; } }
   }
+  walkerKinds() { const p = this.props || {}; return ['walkerA', 'walkerB', 'walkerC'].filter((k) => p[k] && p[k].animations && p[k].animations.length); }
+  // a beach-goer walking down the sand ahead of you, away from the camera (one of the animated pedestrians)
+  dressPed(o) {
+    const kinds = this.walkerKinds(); if (!kinds.length) return;
+    const src = this.props[kinds[(this.pedN = (this.pedN || 0) + 1) % kinds.length]];
+    const holder = fitModel(skClone(src.scene), 1.74 + Math.random() * 0.12, 0, { clone: false });
+    const inst = holder.children[0];
+    const mixer = new THREE.AnimationMixer(inst); const act = mixer.clipAction(src.animations[0]); act.play(); act.time = Math.random() * 3; act.timeScale = 0.95 + Math.random() * 0.2;
+    holder.rotation.y = Math.PI; // the models face +z: turned to walk away down the beach
+    holder.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.frustumCulled = false; } });
+    for (const ch of [...o.group.children]) o.group.remove(ch);
+    o.group.add(holder); o.group.userData.mixer = mixer;
+  }
   getObstacle(type) {
     if (isSea(this.cityId) && SEA_MAP[type]) {
       type = SEA_MAP[type]; // the bay: street obstacles become boats and fishing nets
@@ -449,19 +464,21 @@ export class Game {
       if (type === 'tuktuk' && (craft || r() < 0.4)) type = river ? (this.cityId === 'cnxsea' ? 'boulder' : 'navbuoy') : (r() < 0.55 ? 'navbuoy' : 'pontoon');
       else if (type === 'coconuts' && r() < 0.45) type = river ? 'logs' : 'floatline';
     }
+    // the beach track: people strolling on the sand instead of tuk-tuks, and only some of the cars are jeeps
+    if (this.beachFolk && this.walkerKinds().length && (type === 'tuktuk' || (type === 'taxi' && r() < 0.5))) type = 'beachped';
     const pool = this.pools[type] || (this.pools[type] = []);
     let o = pool.pop();
     if (!o) {
       const d = OBSTACLE_BUILDERS[type]();
       o = { type, ...d };
       o.group.traverse((m) => { if (m.isMesh && !d.surface && !d.puddle) m.castShadow = true; });
-      this.dressWithModel(o, type);
+      if (type === 'beachped') this.dressPed(o); else this.dressWithModel(o, type);
       if (type === 'ramp') this.dressRamp(o);
       if (isSea(this.cityId) && type === 'wave') this.dressAttraction(o);
       if (d.floats) { const f = new THREE.Mesh(seaFoamGeo(), seaFoamMat()); f.scale.set(d.hw * 2.6, 1, d.hd * 2.6); f.position.y = 0.2; f.renderOrder = 2; o.group.add(f); o.group.userData.bob = o.group.children[0]; o.group.userData.bobPh = Math.random() * 6.28; o.group.userData.bobAmp = 1; }
       if (!isSea(this.cityId) && !d.surface && !d.puddle && !d.wave && !o.fallable && !o.fwable && !o.group.userData.rope && type !== 'ramp') this.groundShadow(o, type);
     }
-    o.warned = false; o.blockRow = false; o.big = false; o.hit = false; o.passed = false; o.hinted = false; o.hintJump = false; o.used = false; o.decorOnly = false; o.cross = null; o.trap = false; if (o.fallable) { o.fall = { t: -1, done: false }; o.group.userData.nut.position.y = 8.8; } if (o.fwable) o.fw = { t: -1 }; if (o.group.userData.noLabel) this.paintTrap(o, false); o.group.scale.setScalar(1); o.move = null; o.own = 0; o.roll = null; o.flip = 0; o.knock = null;
+    o.warned = false; o.blockRow = false; o.big = false; o.hit = false; o.passed = false; o.hinted = false; o.hintJump = false; o.used = false; o.decorOnly = false; o.cross = null; o.trap = false; if (o.fallable) { o.fall = { t: -1, done: false }; o.group.userData.nut.position.y = 8.8; } if (o.fwable) o.fw = { t: -1 }; if (o.group.userData.noLabel) this.paintTrap(o, false); o.group.scale.setScalar(1); o.move = null; o.own = type === 'beachped' ? 1.3 : 0; o.roll = null; o.flip = 0; o.knock = null;
     o.group.visible = true; o.group.rotation.set(0, 0, 0); o.group.position.y = 0;
     if (type === 'ramp') { o.hd = 1.4; o.rampH = 0.8; }
     this.scene.add(o.group);
@@ -1190,6 +1207,7 @@ export class Game {
       }
       if (o.flood) { const rs = o.group.userData.rings, tt = this.world.time; rs.forEach((rg, j) => { const k = ((tt * 0.8 + j / 3) % 1); rg.scale.setScalar(0.6 + k * 2.2); rg.material.opacity = 0.35 * (1 - k); }); }
       o.group.position.x = o.x; o.group.position.z = o.z;
+      if (o.group.userData.mixer && o.z > -140) o.group.userData.mixer.update(dt);
       const bob = o.group.userData.bob; if (bob) { const a = o.group.userData.bobAmp || 1, t = this.world.time * (a < 1 ? 9 : 1.9) + o.group.userData.bobPh; bob.position.y = (Math.sin(t) * 0.07 - (a < 1 ? 0 : 0.03)) * a; bob.rotation.z = Math.sin(t * 0.8) * 0.045 * a; bob.rotation.x = Math.cos(t * 0.9) * 0.03 * a; }
       if (o.roofH && playing && Math.abs(o.x - this.x) < o.hw + 0.15 && Math.abs(o.z) < o.hd + 0.5 && this.y >= o.roofH - 0.6) this.roofY = Math.max(this.roofY, o.roofH);
 

@@ -732,7 +732,7 @@ export class Meta {
     const stars = (g.won ? 1 : 0) + (met ? 1 : 0) + (g.won && g.hitsTaken <= 1 ? 1 : 0);
     g.rideStars = stars;
     const xp = RACE_XP(g, stars);
-    if (g.floodLost) out.push({ label: `🌊 ההצפה סחפה לך ${fmt(g.floodLost)} ฿`, amount: 0, info: true });
+    if (g.floodLost) out.push({ label: `🌊 ההצפה סחפה לך ${fmt(g.floodLost)} ฿`, amount: 0, info: true, loss: true });
     if (g.rushBonus) out.push({ label: g.cityEvent && g.cityEvent.id === 'party' ? '🌕 עברת את מסיבת הירח המלא בלי לגעת באש' : g.cityEvent && g.cityEvent.id === 'fireworks' ? '🎆 עברת את פסטיבל הזיקוקים בלי פגיעה' : `🚦 עברת את שעת העומס בלי לגעת באף רכב`, amount: 0, info: true });
     if (g.lanterns) out.push({ label: `🏮 תפסת ${g.lanterns} פנסים בפסטיבל`, amount: 0, info: true });
     out.push({ label: `${'★'.repeat(stars) || 'בלי כוכבים'} · ${xp} XP`, amount: 0, info: true });
@@ -1438,7 +1438,7 @@ export class Meta {
       else out.push({ p: fr + 0.05, icon: t.icon, head: `${nx.name} מתקרבת!`, txt: `חסרים לך ${need.join(' · ')}`, frac: fr });
     }
     const xl = xpFor(m.lvl) - m.xp, xf = cut(m.xp / xpFor(m.lvl));
-    out.push({ p: xf - 0.1, icon: '🏅', head: 'כמעט רמה חדשה!', txt: `עוד ${fmt(xl)} XP לרמה ${m.lvl + 1}`, frac: xf });
+    // (no XP line here: on the end card it was a number nobody could read)
     const rd = this.ridersDone(c);
     if (rd >= RIDERS.length - 3 && rd < RIDERS.length) out.push({ p: rd / RIDERS.length, icon: '🧑‍🤝‍🧑', head: `כמעט סיימת את ${c.name}!`, txt: `עוד ${RIDERS.length - rd} ${RIDERS.length - rd === 1 ? 'נוסע מרוצה' : 'נוסעים מרוצים'} להשלמת העיר`, frac: rd / RIDERS.length });
     out.sort((a, b) => b.p - a.p);
@@ -1448,6 +1448,6 @@ export class Meta {
   overSummary() {
     const c = this.city(), cs = this.cs(c.id), i = cs.goal.findIndex((x) => !x), m = this.save.meta;
     const nx = CITIES.find((x) => x.level > m.lvl);
-    return { veh: c.veh || '🛺', city: c.name, next: i >= 0 ? `המשימה הבאה: ${GOALS[i].txt(c)}` : nx ? `${nx.name} נפתחת ברמה ${nx.level} · אתה ברמה ${m.lvl}` : '' };
+    return { veh: c.veh || '🛺', city: c.name, next: i >= 0 ? `המשימה הבאה: ${GOALS[i].txt(c)}` : '' };
   }
 }

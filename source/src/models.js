@@ -911,6 +911,11 @@ OB.scooter = () => {
   addTailLights(g, 0.12, 0.75, 0.72, 0.16);
   return { group: g, h: 2.2, hw: 0.55, hd: 0.85, low: false };
 };
+// a person walking on the beach (dressed with an animated pedestrian model in game.js)
+OB.beachped = () => {
+  const b = new Builder(); personInto(b, 0, 0, 0, { shirt: pick([0xff7a1a, 0x14c1b8, 0xff6f91]), face: PI });
+  return { group: b.build(M.vc, { cast: true }), h: 1.9, hw: 0.42, hd: 0.38, low: false };
+};
 OB.bus = () => {
   const b = new Builder();
   b.add(rbox(2.0, 2.4, 8.8, 0.3, 3), 0x1f4fd1, { pos: [0, 1.6, 0] });

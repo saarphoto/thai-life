@@ -321,11 +321,12 @@ async function boot() {
     // Koh Samui: a quad bike along the sand, the sea on one side and the beach bars on the other
     usm: {
       trail: 'beach', street: 'חוף למאי', noPlate: true,
-      len: { atv: 2.3 }, vlen: 2.3,
+      len: { atv: 2.3, jeep: 3.0 }, vlen: 2.3,
       gate: { en: 'LAMAI BEACH', th: 'หาดละไม' }, file: ['assets/city_usm.js', 'assets/city_usmbeach.js', 'assets/city_usmsea.js'], facades: CITY_FACADES.usm,
       vehicle: 'atv',
-      obstacles: { taxi: 'atv', tuktuk: 'atv', scooter: 'monkey', cart: 'ccart', vendor: 'ccart', workzone: 'lounger', chair: 'lounger', coconuts: 'castle', luggage: 'castle', lowbarrier: 'castle', durian: 'surf', mangoes: 'castle', cones: 'surf' },
-      rot: { atv: Math.PI * 1.5, ccart: 0, monkey: 0, lounger: 0, castle: 0, surf: 0 },
+      obstacles: { taxi: 'jeep', scooter: 'monkey', cart: 'ccart', vendor: 'ccart', workzone: 'lounger', chair: 'lounger', coconuts: 'castle', lowbarrier: 'castle', cones: 'castle' }, // the surfboard rack stays by the track: as a jump obstacle it stood 3 m tall
+      beachFolk: true, // on the sand most traffic is people walking, plus a few jeeps; no copies of your own quad
+      rot: { atv: Math.PI * 1.5, jeep: Math.PI * 0.5, ccart: 0, monkey: 0, lounger: 0, castle: 0, surf: 0 },
       props: { palm: [['@palm']], tree: [['@palm'], ['@tree']], pot: [['@palm']] },
       trailTex: { ground: 'trail_sand', side: 'trail_sand', walls: [] },
       trailProps: { lounger: ['lounger', 2.5], surf: ['surf', 1.9], castle: ['castle', 0.75] },
@@ -467,11 +468,12 @@ async function boot() {
       } else if (world.sea) world.setSea(false);
       if (art.trail) world.setTrail(art.trail, d.trailTex || {});
       game.trailKind = art.trail || null;
+      game.beachFolk = !!art.beachFolk;
       game.introWide = true; // no logo to zoom on: a gentler opening shot
       game.setTow(art.tow && d.glbs[art.tow] ? (() => { const h = fitModel(d.glbs[art.tow], 1, Math.PI * 0.5); const bb = new THREE.Box3().setFromObject(h).getSize(new THREE.Vector3()); h.scale.multiplyScalar(3.8 / Math.max(bb.x, bb.z)); return h; })() : null);
       const v = d.glbs[art.vehicle]; if (v) { const vc = v.clone(true); if (art.spare) vc.add(makeSpare(art.spare)); game.useTukModel(vc, art.rot[art.vehicle] ?? Math.PI * 1.5, false, art.vlen || 3.05); if (art.vy && vc.parent) vc.parent.scale.y *= art.vy; /* a tall sail is squashed so it never hides the lane ahead */ if (game.plateImg && !art.noPlate) game.addPlate(game.plateImg); }
     }
-    if (id === 'bkk' || !art.file) game.trailKind = null;
+    if (id === 'bkk' || !art.file) { game.trailKind = null; game.beachFolk = false; }
     Object.assign(GATE_TEXT, art.gate);
     game.cityId = id; // picks the city's signature event in the ride
     LEVEL.name = art.street || meta.city(id).street;
@@ -488,7 +490,7 @@ async function boot() {
       // build a few of every obstacle now and park them in the pools: building one mid-ride (cloning a model, compiling its look)
       // was the main cause of the small freezes during a ride. On the water, several attraction boats so every kind is ready
       const sea = /sea$/.test(cid || '');
-      for (const t of Object.keys(OBSTACLE_BUILDERS)) { const n = t === 'ramp' ? 6 : t === 'wave' ? (sea ? 6 : 2) : 3; for (let i = 0; i < n; i++) { try { const o = game.getObstacle(t); used.push(o); tmp.add(o.group); } catch (e) {} } }
+      for (const t of Object.keys(OBSTACLE_BUILDERS)) { if (t === 'beachped' && !game.beachFolk) continue; const n = t === 'ramp' ? 6 : t === 'wave' ? (sea ? 6 : 2) : 3; for (let i = 0; i < n; i++) { try { const o = game.getObstacle(t); used.push(o); tmp.add(o.group); } catch (e) {} } }
       if (sea && game.seaAttr && game.seaAttr.para) { try { tmp.add(game.makeParasail()); } catch (e) {} }
       game.obstacles = game.obstacles.filter((o) => !used.includes(o));
       const items = [];

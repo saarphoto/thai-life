@@ -174,13 +174,12 @@ export class UI {
   showGameOver(g) {
     const street = g.stageName(), mi = g.metaInfo || {};
     $('oEarn').textContent = fmt(g.earnings) + ' ฿';
-    $('oDist').textContent = fmt(g.dist) + ' מ׳';
-    $('oCoins').textContent = fmt(g.coinsCollected);
-    $('oStage').innerHTML = (g.won ? `בונוס סיום +${fmt(g.finishBonus)} ฿` : `עברת ${Math.min(99, Math.floor(g.dist / g.stageLen * 100))}% מ${street}`)
-      + (g.extras || []).filter((e) => !(e.rider && g.riderWin)).map((e) => `<div class="extras">${e.label}${e.amount ? ' +' + fmt(e.amount) + ' ฿' : ''}</div>`).join('');
-    $('oTitle').textContent = g.won ? `סיימת את ${street}!` : 'נגמרו הלבבות!';
+    // one short, clear card: what you earned, what the passenger thought, how far you got and the next thing to buy
+    $('oStage').innerHTML = (g.won ? `בונוס סיום +${fmt(g.finishBonus)} ฿` : `הגעת עד ${Math.min(99, Math.floor(g.dist / g.stageLen * 100))}% מהמסלול`)
+      + (g.extras || []).filter((e) => !(e.rider && g.riderWin) && (e.amount > 0 || e.loss)).map((e) => `<div class="extras">${e.label}${e.amount ? ' +' + fmt(e.amount) + ' ฿' : ''}</div>`).join('');
+    $('oTitle').textContent = g.won ? `סיימת את ${street}!` : ''; $('oTitle').hidden = !g.won;
     const st = g.rideStars != null ? g.rideStars : g.won ? g.hearts : -1;
-    $('oStars').innerHTML = st >= 0 ? [1, 2, 3].map((i) => `<span class="${i <= st ? 'on' : ''}">★</span>`).join('') : '';
+    $('oStars').innerHTML = st > 0 ? [1, 2, 3].map((i) => `<span class="${i <= st ? 'on' : ''}">★</span>`).join('') : '';
     $('oRecord').hidden = !(g.newRecord || g.newRunRecord);
     $('oRecord').textContent = g.newRecord ? 'שיא מרחק חדש!' : 'שיא רווחים חדש!';
     const ng = g.nearGoal && g.nearGoal();
