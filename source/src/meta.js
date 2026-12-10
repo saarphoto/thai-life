@@ -547,7 +547,8 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .rrow .tp{font-weight:700;color:#1fae5b;font-size:13px;white-space:nowrap}
 .rider .em{font-size:30px}
 .sheet .brief{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 14px;margin:8px 0;text-align:right;color:var(--navy);font-size:17px;box-shadow:0 2px 0 rgba(11,42,107,.15)}
-.sheet .brief b{font-size:13px;color:#5a6a8a;white-space:nowrap}.sheet .brief span{font-weight:700}.sheet .tipb span{color:#1fae5b}.rider>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}.rider b{font-weight:700}.rider .tip{margin-right:auto;color:#1fae5b;font-weight:700;white-space:nowrap}
+.sheet .brief b{flex:none;font-size:13px;color:#5a6a8a;white-space:nowrap}.sheet .brief span{flex:1;min-width:0;text-align:left;line-height:1.25}
+.sheet .brief.goal{box-sizing:border-box;min-height:66px} /* the mission row always keeps room for two lines, so the sheet never jumps between passengers */.sheet .brief span{font-weight:700}.sheet .tipb span{color:#1fae5b}.rider>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}.rider b{font-weight:700}.rider .tip{margin-right:auto;color:#1fae5b;font-weight:700;white-space:nowrap}
 .brow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;direction:rtl}
 .rtop{display:flex;align-items:center;gap:8px;margin-bottom:8px;direction:rtl}.rtop .sp{flex:1}
 .rtop #upBtn{width:46px;height:46px;font-size:24px;border-radius:13px;background:linear-gradient(180deg,#9fd8ff,#4aa3ea);border:2px solid #ffd34d;box-shadow:0 4px 0 #1f5fa8,0 6px 10px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.5)}
@@ -919,9 +920,9 @@ export class Meta {
     this.openSheet(`<div class="rcar" id="rCar">${RIDERS.map((x, i) => `<div class="rci" data-i="${i}">${riderFace(at(i), 'fb')}${cs.rd[x.id] ? '<span class="rc-ok"><i class="ic ic-check"></i></span>' : ''}</div>`).join('')}</div>
       <div class="rc-dots" id="rcDots"></div><p class="rc-hint">החלק או הקש על הצדדים כדי להחליף נוסע</p>
       <h3 id="rcName"></h3>
-      <div class="brief"><b id="rcGoalH"></b><span id="rcGoal"></span></div>
+      <div class="brief goal"><b id="rcGoalH"></b><span id="rcGoal"></span></div>
       <div class="brief tipb"><b id="rcTipH"></b><span id="rcTip"></span></div>
-      <div class="brief"><b>מזג האוויר</b><span>${this.weather().label}</span></div>
+      <div class="brief"><b>מזג האוויר</b><span id="rcWx">${this.weather().label}</span></div>
       <p class="line small" id="rcDone"></p>
       <button class="big" id="bGo">${this.onWater() ? SEA[c.id].veh : c.veh || '🛺'} יאללה, יוצאים!</button><button class="alt" id="bSwap">כל הנוסעים</button>`, () => {
       // a real carousel: every face sits on one strip that follows the finger and glides to the next passenger
@@ -933,6 +934,10 @@ export class Meta {
         $('rcDots').innerHTML = RIDERS.map((x, k) => `<i class="${k === i ? 'on' : ''}${cs.rd[x.id] ? ' d' : ''}"></i>`).join('');
         $('rcName').textContent = r.name;
         $('rcGoalH').textContent = gw(r, 'המשימה שלו', 'המשימה שלה', 'המשימה שלהם'); $('rcGoal').textContent = this.rgoal(r, c);
+        { const rainOk = this.wxFor().some((x) => x.rain); // the sky shown follows the passenger: the rain couple brings the rain
+          if (!(r.rain && rainOk) && m.wx === 'rain') this.rollWeather();
+          const w = r.rain && rainOk ? WEATHER.find((x) => x.id === 'rain') : WEATHER.find((x) => x.id === m.wx) || this.weather();
+          $('rcWx').textContent = w.label; }
         $('rcTipH').textContent = r.per ? 'הטיפ' : 'טיפ אם תצליח'; $('rcTip').textContent = r.per ? r.note : `${fmt(Math.round(r.tip * c.f))} ฿`;
         $('rcDone').innerHTML = done ? `כבר הצלחת ${gw(r, 'איתו', 'איתה', 'איתם')} כאן · אפשר שוב בשביל הטיפ` : `${this.ridersDone(c)}/${RIDERS.length} נוסעים מרוצים ב${c.name}`;
       };
