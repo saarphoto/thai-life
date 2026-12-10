@@ -883,11 +883,12 @@ export class Meta {
   }
   // weathers this city has painted skies for
   // Phuket has two routes: Bangla Road (the street) and Phang Nga Bay (the sea); businesses, riders and money are shared
-  rideCity() { if (this.preview) return this.preview; const id = this.city().id; return this.save.meta.route === 'sea' && SEA[id] ? id + 'sea' : id; }
+  rideCity() { if (this.preview) return this.preview; if (this.save.runs === 0) return 'bkk'; /* the very first ride is always Bangkok's street, in daylight */ const id = this.city().id; return this.save.meta.route === 'sea' && SEA[id] ? id + 'sea' : id; }
   onWater() { return /sea$/.test(this.rideCity()); }
   wxFor(id = this.rideCity()) { return WEATHER.filter((w) => w.img[id]); }
   weather() {
     const m = this.save.meta, id = this.rideCity(), ok = this.wxFor(id);
+    if (this.save.runs === 0 && ok.some((w) => w.id === 'morning')) { m.wx = 'morning'; return { ...WEATHER.find((x) => x.id === 'morning'), img: WEATHER.find((x) => x.id === 'morning').img[id] }; } // first ride: plain daylight
     // rain only comes with a rider whose mission is about the rain; every other ride stays dry
     const wantRain = !!this.rider().rain && ok.some((w) => w.rain);
     if (wantRain) m.wx = 'rain';
@@ -1201,10 +1202,10 @@ export class Meta {
       const st = $('story'), busy = (st && !st.classList.contains('out') && st.offsetParent !== null) || this.sheetOpen() || $('tour') || $('cele') || document.querySelector('#stage .overlay.on:not(#cityScr):not(#world)');
       if (busy) { if (++tries < 40) this._tourT = setTimeout(go, 700); return; }
       const seen = this.save.meta.tour || (this.save.meta.tour = {});
-      const groups = this.tourGroups().filter((g) => g.on && (force || !seen[g.key]));
+      const groups = this.tourGroups().filter((g) => g.on && (force || (g.key === 'intro' && !seen.intro))); // the agent shows up by himself only once, at the start
       if (!groups.length) return;
       const steps = [].concat(...groups.map((g) => g.steps));
-      this.runTour(steps, () => { for (const g of groups) seen[g.key] = 1; this.persist(); });
+      this.runTour(steps, () => { for (const g of this.tourGroups()) seen[g.key] = 1; this.persist(); });
     };
     this._tourT = setTimeout(go, force ? 50 : 900);
   }
@@ -1432,7 +1433,7 @@ export class Meta {
     this.show('cityScr'); if (this.fxCity) this.fxCity.setCity(c.id);
     if (this.onCityShown) this.onCityShown();
     $('cityView').classList.add('loading'); $('cityBg').onload = () => $('cityView').classList.remove('loading'); $('cityBg').src = c.img; if ($('cityBg').complete) $('cityView').classList.remove('loading');
-    { const sea = !!SEA[c.id]; // both routes from the very first visit: the player picks road or water
+    { const sea = !!SEA[c.id] && this.save.runs > 0; // both routes from the second ride on; the very first ride is the daylight street
       $('rideBtn').querySelector('b').textContent = CARD[c.id] ? CARD[c.id][0] : `נסיעה ב${c.street}`;
       $('rideBtn').querySelector('.art').style.backgroundImage = `url(assets/card_${c.id}_street.webp)`;
       $('seaBtn').style.display = sea ? '' : 'none'; $('seaBtn').parentNode.classList.toggle('one', !sea);
