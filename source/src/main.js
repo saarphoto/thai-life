@@ -222,6 +222,13 @@ async function boot() {
   const basePr = pr;
   let qLevel = 0, qPending = 0;
   try { qPending = Math.min(6, Math.max(0, parseInt(localStorage.getItem('tl_q') || '0', 10) || 0)); } catch (e) {}
+  // mid-range Android phones (Xiaomi / Redmi and the like, with Mali-G5x or Adreno 6xx graphics) start a few steps lighter,
+  // so the very first ride is already smooth instead of the game finding it out ride by ride
+  const android = /Android/i.test(navigator.userAgent);
+  let gpu = ''; try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) {}
+  const weakGpu = /Mali-(T|G[1-6]\d\b)|Adreno \(TM\) ([1-5]\d\d|6[0-4]\d)(?!\d)|PowerVR|Adreno.*\b(5\d\d|6[0-4]\d)(?!\d)/i.test(gpu);
+  if (android) qPending = Math.max(qPending, weakGpu ? 3 : 1);
+  window.__gpu = gpu;
   const applyQuality = () => {
     if (qPending <= qLevel) return;
     const L = qLevel = qPending;
@@ -229,6 +236,7 @@ async function boot() {
     if (L >= 1) bloom.enabled = false;
     if (L >= 2 && !lowShadow) { lowShadow = true; sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.autoUpdate = false; }
     if (L >= 3 && !world.lowDetail) world.setLowDetail();
+    if (L >= 3) for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt && rt.samples) { rt.samples = 0; rt.dispose(); } // no multisampling in the post-processing buffers
     const want = Math.max(0.8, basePr - 0.2 * Math.max(0, L - 3));
     if (Math.abs(want - pr) > 0.01) { pr = want; renderer.setPixelRatio(pr); resize(); }
     if (L >= 6) useBloom = false;
@@ -684,8 +692,9 @@ async function boot() {
     if (game.state === 'playing') { const ms = timer.getDelta ? dt * 1000 : 16; perf.n++; perf.sum += ms; if (ms > 34) perf.slow++; perf.worst = Math.max(perf.worst, ms); }
     if (game.state === 'playing') {
       // a steady 30 fps (iPhone battery-saver mode caps the screen at 30) is not a reason to strip the graphics: step down only below ~26 fps
-      if (avg > 38) slow += dt; else slow = 0;
-      if (slow > 2.5 && qPending < 6) { qPending = Math.max(qPending, qLevel + 1); slow = 0; }
+      // Android phones aim higher (about 40 fps); a really struggling phone drops two steps at once
+      if (avg > (android ? 25 : 38)) slow += dt; else slow = 0;
+      if (slow > 2 && qPending < 6) { qPending = Math.min(6, Math.max(qPending, qLevel + (avg > 45 ? 2 : 1))); slow = 0; }
     }
   });
 }
