@@ -325,7 +325,7 @@ async function boot() {
       gate: { en: 'LAMAI BEACH', th: 'หาดละไม' }, file: ['assets/city_usm.js', 'assets/city_usmbeach.js', 'assets/city_usmsea.js'], facades: CITY_FACADES.usm,
       vehicle: 'atv',
       obstacles: { taxi: 'atv', tuktuk: 'atv', scooter: 'monkey', cart: 'ccart', vendor: 'ccart', workzone: 'lounger', chair: 'lounger', coconuts: 'castle', luggage: 'castle', lowbarrier: 'castle', durian: 'surf', mangoes: 'castle', cones: 'surf' },
-      rot: { atv: Math.PI * 0.5, ccart: 0, monkey: 0, lounger: 0, castle: 0, surf: 0 },
+      rot: { atv: Math.PI * 1.5, ccart: 0, monkey: 0, lounger: 0, castle: 0, surf: 0 },
       props: { palm: [['@palm']], tree: [['@palm'], ['@tree']], pot: [['@palm']] },
       trailTex: { ground: 'trail_sand', side: 'trail_sand', walls: [] },
       trailProps: { lounger: ['lounger', 2.5], surf: ['surf', 1.9], castle: ['castle', 0.75] },
