@@ -32,6 +32,11 @@ const BIZ_ORDER = ['shake', 'massage', 'stay', 'attr'];
 const LV_SCALE = [0.8, 0.9, 0.98, 1.06];
 // the Thailand map signs: above or below the marker and a sideways nudge, so close cities (Samui, Phangan) never overlap
 const PIN_LAB = { cnx: { up: 0, dx: 0 }, bkk: { up: 0, dx: -20 }, pty: { up: 1, dx: -10 }, hkt: { up: 0, dx: 4 }, kpg: { left: 1 }, usm: { left: 1 } };
+// a business's sign colour and icon come from what kind of place it is, never from its level
+const BIZ_KIND = { shake: { ic: 'bowl', c: ['#f28a22', '#b0500a'] }, massage: { ic: 'lotus', c: ['#46a843', '#21701e'] }, attr: { ic: 'binoc', c: ['#e2413c', '#9b1b1b'] }, stay: { ic: 'bed', c: ['#8a52d4', '#4d2a94'] } };
+// where a city's slot holds a different kind of place (scooter rental, boat tours, a sunset club, jet skis) it takes that kind's look
+const BIZ_KIND_CITY = { cnx: { massage: 'attr' }, hkt: { massage: 'attr' }, usm: { massage: 'attr' }, pty: { massage: 'attr' } };
+const bizKind = (cid, k) => BIZ_KIND[(BIZ_KIND_CITY[cid] || {})[k] || k];
 const PIN_IC = { bkk: 'temple', cnx: 'lantern', hkt: 'boat', usm: 'palm', kpg: 'moon', pty: 'palm' };
 // each destination's own colour on the map (a top and a bottom tone): the sign tells you where you are going
 const PIN_COL = { cnx: ['#c03aa8', '#7c1a6e'], bkk: ['#e8443c', '#a11d1d'], pty: ['#2f8fe6', '#1559a8'], usm: ['#48b23e', '#226f1f'], kpg: ['#7448d0', '#3e2290'], hkt: ['#f2922a', '#b05a08'] };
@@ -345,7 +350,8 @@ body.cityload #pins .pin.tap{animation:pintap .5s ease-in-out infinite}
 @keyframes pulseTxt{50%{opacity:.5}}
 .citypan{position:absolute;left:0;top:0;will-change:transform}
 .mapimg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
-.biz .spr{display:block;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35));transform-origin:50% 90%;animation:breathe 3.2s ease-in-out infinite}
+#cityBg{filter:saturate(1.12) contrast(1.05) brightness(1.03)}
+.biz .spr{display:block;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35));transform-origin:50% 90%}
 @keyframes breathe{50%{transform:scale(1.025,0.985)}}
 .biz.pop .spr{animation:popin .7s cubic-bezier(.2,1.6,.4,1)}
 @keyframes popin{0%{transform:scale(.3);filter:brightness(3)}60%{filter:brightness(1.6)}100%{transform:none}}
@@ -465,7 +471,15 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 /* a built business stands on its circle: the picture's base sits just in front of the circle's centre, and the name sign,
    income bubble and level dots hang below it instead of pushing the building up off the circle */
 .biz:not(.no){transform:translate(-50%,-75%)} /* picture base at the circle's front edge (about 3% of the map's height below its centre) */
-.biz .under{position:absolute;top:100%;left:50%;width:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;margin-top:-9%;z-index:4}
+.biz .under{position:absolute;top:100%;left:50%;width:max-content;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;margin-top:-9%;z-index:4}
+.bplate{position:relative;z-index:2;display:flex;align-items:center;height:28px;background:linear-gradient(180deg,var(--c1),var(--c2));border:2px solid #ffd34d;border-radius:11px;padding:0 11px 0 25px;margin-left:14px;box-shadow:0 3px 0 rgba(0,0,0,.28),0 5px 8px rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.15);direction:rtl;white-space:nowrap}
+.bplate b{font:800 13px/1 'Rubik',sans-serif;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.bplate .pico{position:absolute;left:-15px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d8,#ffe09a 55%,#f0b43c);display:grid;place-items:center;border:2px solid #ffd34d;box-shadow:0 0 0 2px var(--c2),0 2px 0 rgba(0,0,0,.3),0 4px 6px rgba(0,0,0,.25)}
+.bplate .pico .ic{width:22px;height:22px}
+.biz .under .coinb,.biz .under .vip{position:relative;z-index:1;top:auto;right:auto;margin:-3px 0 0 14px;animation:none;display:flex;align-items:center;gap:3px;background:linear-gradient(180deg,#fffaf0,#ffe8a6);border:1.5px solid #e2a92b;border-radius:0 0 9px 9px;box-shadow:0 2px 0 rgba(150,100,0,.35),0 3px 6px rgba(0,0,0,.2);color:#3a2410;font:800 12px/1 'Rubik',sans-serif;padding:4px 9px 3px 3px}
+.biz .under .coinb i.bc{width:15px;height:15px;font-size:9px}
+.biz .under .coinb.full{background:linear-gradient(180deg,#fff3c0,#ffd23f)}
+.biz .under .lv{margin:4px 0 0 14px;gap:4px}.biz .under .lv span{width:7px;height:7px;background:rgba(10,20,50,.45);border:1px solid rgba(255,255,255,.55)}.biz .under .lv span.on{background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc928);border-color:#fff3c0;box-shadow:0 0 4px rgba(255,201,40,.8)}
 .biz .under .srow .sign{margin-top:0}
 .biz .b{position:relative;width:62px;height:62px;border-radius:50%;background:#fff;border:4px solid var(--gold);display:grid;place-items:center;font-size:32px;box-shadow:0 5px 0 rgba(11,42,107,.45)}
 .biz.no .b{background:rgba(255,255,255,.75);border-color:#fff;filter:grayscale(.85)}
@@ -487,7 +501,7 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .biz .srow{position:relative;display:flex;justify-content:center;align-items:center;gap:4px}.biz .srow .coinb{position:relative;top:0;right:0;z-index:3;font-size:12px;padding:0 6px 0 1px;border-width:2px}.biz .srow .coinb i.bc{width:15px;height:15px;font-size:9px}.biz .under .sign{font-size:11px;padding:3px 7px}.biz .under .lv span{width:7px;height:7px}.biz .under .lv{margin-top:2px}.biz .srow .vip{position:absolute;top:-40px;right:-8px}
 .biz .vip{position:absolute;top:-10px;right:0;font-size:26px;animation:bob2 .8s ease-in-out infinite}
 @keyframes bob2{50%{transform:translateY(-5px)}}
-.bottombar{position:absolute;left:0;right:0;bottom:0;padding:22px 12px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:3;background:linear-gradient(180deg,rgba(11,42,107,0),rgba(11,42,107,.85) 22px,#0b2a6b 60%);pointer-events:none}.bottombar>*{pointer-events:auto}
+.bottombar{position:absolute;left:0;right:0;bottom:0;padding:40px 12px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:3;background:linear-gradient(180deg,rgba(13,40,110,0) 0,rgba(13,40,110,.7) 34px,#0e2a6e 70px,#0a1f55 100%);pointer-events:none}.bottombar>*{pointer-events:auto}
 
 
 #seaRow{margin-bottom:8px;grid-template-columns:1fr}
@@ -517,19 +531,20 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .sheet .brief b{font-size:13px;color:#5a6a8a;white-space:nowrap}.sheet .brief span{font-weight:700}.sheet .tipb span{color:#1fae5b}.rider>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}.rider b{font-weight:700}.rider .tip{margin-right:auto;color:#1fae5b;font-weight:700;white-space:nowrap}
 .brow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;direction:rtl}
 .rtop{display:flex;align-items:center;gap:8px;margin-bottom:8px;direction:rtl}.rtop .sp{flex:1}
-.rtop #upBtn{width:46px;height:46px;font-size:24px}
-.rpill{display:flex;align-items:center;gap:7px;border:0;font:800 16px/1 'Rubik',sans-serif;color:var(--navy);background:linear-gradient(180deg,#ffe25a,#ffc928);border-radius:999px;padding:5px 14px 5px 6px;box-shadow:0 3px 0 #c99700,0 4px 10px rgba(0,0,0,.25);cursor:pointer;direction:rtl}
+.rtop #upBtn{width:46px;height:46px;font-size:24px;border-radius:13px;background:linear-gradient(180deg,#9fd8ff,#4aa3ea);border:2px solid #ffd34d;box-shadow:0 4px 0 #1f5fa8,0 6px 10px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.5)}
+.rtop #upBtn .ic{width:30px;height:30px}
+.rpill{display:flex;align-items:center;gap:8px;height:44px;border:2px solid #fff1b0;font:800 16px/1 'Rubik',sans-serif;color:var(--navy);background:linear-gradient(180deg,#ffe98a,#ffcf3a 55%,#f5b414);border-radius:14px;padding:0 10px 0 5px;box-shadow:0 0 0 1.5px #b77d00,0 4px 0 #a86f00,0 6px 10px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.5);cursor:pointer;direction:rtl}
 .rpill>span:not(.face):not(.pi){max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rpill .face{width:34px;height:34px}.rpill .face i{font-size:20px}.rpill .pi{font-size:20px}
 .rpill.hint{animation:pulse 1.2s ease-in-out infinite}
 .rcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:rtl}
 .rcards.one{grid-template-columns:1fr}
-.rcard{position:relative;border:0;padding:0;border-radius:20px;overflow:hidden;aspect-ratio:1.5;cursor:pointer;background:#0b2a6b;box-shadow:0 0 0 3px #ffd23f,0 0 0 6px #b87a00,0 6px 0 6px #7a5000,0 10px 18px rgba(0,0,0,.4)}
+.rcard{position:relative;border:2.5px solid #ffd34d;padding:0;border-radius:18px;overflow:hidden;aspect-ratio:1.5;cursor:pointer;background:#0b2a6b;box-shadow:0 0 0 1.5px #a87400,0 5px 0 #7a5000,0 9px 16px rgba(0,0,0,.4)}
 .rcards.one .rcard{aspect-ratio:2.6}
 .rcard .art{position:absolute;inset:0;background-size:cover;background-position:center top}
-.rcard b{position:absolute;left:8px;right:8px;bottom:8px;display:block;padding:9px 6px 10px;border-radius:14px;font:800 19px/1.1 'Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard b{position:absolute;left:7px;right:7px;bottom:7px;display:block;padding:9px 6px 10px;border-radius:12px;border:1.5px solid rgba(255,230,150,.75);font:800 18px/1.1 'Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rcard.st b{background:linear-gradient(180deg,#e9922a,#b85a0c);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #7a3a00}
 .rcard.sea b{background:linear-gradient(180deg,#2c7be8,#123f9e);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #0a2560}
-.rcard:active{transform:translateY(3px)}
+.rcard:active{box-shadow:0 0 0 1.5px #a87400,0 2px 0 #7a5000,0 4px 8px rgba(0,0,0,.35)}
 .brow .big{margin:0}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--cream);border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 16px);box-shadow:0 -10px 40px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,1.2,.4,1);text-align:center;direction:rtl}
 /* a closed sheet is also hidden, so a big face or picture sticking out of its top edge never stays on screen */
@@ -1071,6 +1086,11 @@ export class Meta {
   // a pointing label over a business is never cut by the screen edge: it slides back in, its red box always around the whole sentence
   fitCoach() {
     const st = $('stage') && $('stage').getBoundingClientRect(); if (!st) return;
+    for (const u of document.querySelectorAll('#cityItems .biz .under')) {
+      u.style.marginLeft = '0px'; const r = u.getBoundingClientRect(); if (!r.width) continue;
+      const dx = r.left < st.left + 6 ? st.left + 6 - r.left : r.right > st.right - 6 ? st.right - 6 - r.right : 0;
+      u.style.marginLeft = dx + 'px';
+    }
     for (const c of document.querySelectorAll('#cityItems .coach')) {
       c.style.marginLeft = '0px'; const r = c.getBoundingClientRect(); if (!r.width) continue;
       const dx = r.left < st.left + 8 ? st.left + 8 - r.left : r.right > st.right - 8 ? st.right - 8 - r.right : 0;
@@ -1504,7 +1524,7 @@ export class Meta {
         inner = (c.sprites ? `<img class="spr" src="${this.spr(c, k, b.lv)}" alt="">` : `<span class="b">${this.bizIcon(c, k)}</span>`)
           // the income bubble sits on the corner of the business's own name sign, so a tall building never pushes it
           // under the top bar or onto a neighbour's sign
-          + `<span class="under"><span class="srow">${this.sign(c, k, b.lv) || '<span class="sign0"></span>'}${vip ? '<span class="vip" data-vip="1">⭐</span>' : p >= this.showMin(c) ? `<span class="coinb${full ? ' full' : ''}" data-col="1">${COIN}${fmt(p)}${k === hintK ? '<span class="coach">הקש כאן לאסוף</span>' : ''}</span>` : ''}</span>`
+          + `<span class="under"><span class="bplate" style="--c1:${bizKind(c.id, k).c[0]};--c2:${bizKind(c.id, k).c[1]}"><span class="pico"><i class="ic ic-${bizKind(c.id, k).ic}"></i></span><b>${this.bizName(c, k, b.lv)}</b></span>${vip ? '<span class="vip" data-vip="1">⭐</span>' : p >= this.showMin(c) ? `<span class="coinb${full ? ' full' : ''}" data-col="1">${COIN}${fmt(p)}${k === hintK ? '<span class="coach">הקש כאן לאסוף</span>' : ''}</span>` : ''}`
           + `<span class="lv">${[1, 2, 3, 4].map((i) => `<span class="${i <= b.lv ? 'on' : ''}"></span>`).join('')}</span></span>`
 
       }
@@ -1521,7 +1541,7 @@ export class Meta {
         e.style.transform = '';
       }
       if (e.dataset.v === state) continue;
-      e.dataset.v = state; e.innerHTML = inner; if (inner.includes('coach')) requestAnimationFrame(() => this.fitCoach());
+      e.dataset.v = state; e.innerHTML = inner; requestAnimationFrame(() => this.fitCoach());
       const btn = e.querySelector('[data-col],[data-vip]');
       if (btn) btn.onclick = (ev) => {
         ev.stopPropagation();
