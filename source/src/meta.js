@@ -36,7 +36,9 @@ const PIN_IC = { bkk: 'temple', cnx: 'palm', hkt: 'boat', usm: 'wave', kpg: 'moo
 const PIN_SVG = '<svg viewBox="0 0 30 40"><path d="M15 39C15 39 3 24 3 14.5a12 12 0 0124 0C27 24 15 39 15 39z" fill="#ff3b4e" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>';
 const PIN_LOCK = '<svg viewBox="0 0 30 40"><path d="M15 39C15 39 3 24 3 14.5a12 12 0 0124 0C27 24 15 39 15 39z" fill="#8b97ab" stroke="#fff" stroke-width="2.5"/><rect x="10" y="12" width="10" height="8" rx="1.5" fill="#fff"/><path d="M12 12.5v-2a3 3 0 016 0v2" stroke="#fff" stroke-width="2" fill="none"/></svg>';
 // the player's picture (more travellers can be added here: file assets/<key>.webp)
-const AVATARS = { av_hero: 'המטייל מהסיפור' };
+const AVATARS = { av_hero: 'המטייל מהסיפור',
+  av_t0: 'מטייל מתולתל', av_t1: 'מטייל עם זקן', av_t2: 'מטייל עם כובע טמבל', av_t3: 'מטייל חייכן', av_t4: 'מטייל ותיק', av_t5: 'מטייל ג׳ינג׳י',
+  av_t6: 'מטיילת עם צמה', av_t7: 'מטיילת עם כובע קש', av_t8: 'מטיילת עם סרט', av_t9: 'מטיילת עם צעיף', av_t10: 'מטיילת ורודת שיער', av_t11: 'מטיילת ותיקה' };
 // how big each kind of business stands next to the others: a street cart is smaller than a hotel or a tour office
 const BIZ_SIZE = { shake: [0.86, 0.95, 1, 1], massage: [0.9, 0.97, 1, 1], stay: [1, 1, 1, 1], attr: [1, 1, 1, 1] };
 // what each level actually is (shown in the business card); income = customers per hour x price where that applies
@@ -394,7 +396,7 @@ i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:no
 .profhead .plv{right:-20px;top:auto;bottom:-10px;width:46px;height:46px;font-size:16px}
 .pnamebox{display:flex;gap:8px;align-items:center;margin:4px 0 8px}.pnamebox input{flex:1;min-width:0;height:48px;border-radius:14px;border:3px solid #0b2a6b;padding:0 12px;font:800 18px 'Rubik',sans-serif;color:#0b2a6b;direction:rtl;text-align:right;background:#fff;-webkit-user-select:text;user-select:text}
 .pnamebox .pnsave{width:auto;margin:0;padding:10px 18px;font-size:18px}
-.avgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 8px}.avpick{padding:0;border-radius:12px;overflow:hidden;border:3px solid transparent;aspect-ratio:1;background:#0b2a6b}.avpick.on{border-color:#ffc928;box-shadow:0 0 0 2px #0b2a6b}.avpick img{width:100%;height:100%;object-fit:cover;display:block}
+.avgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:2px 0 10px}.avpick{padding:0;border-radius:12px;overflow:hidden;border:3px solid transparent;aspect-ratio:1;background:#0b2a6b}.avpick.on{border-color:#ffc928;box-shadow:0 0 0 2px #0b2a6b}.avpick img{width:100%;height:100%;object-fit:cover;display:block}
 .lvl{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--teal) calc(var(--p)*1%),rgba(255,255,255,.35) 0);box-shadow:0 3px 0 rgba(0,0,0,.25);flex:none}
 .lvl b{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:18px;border:2px solid #fff}
 .lvl small{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);background:#fff;color:var(--navy);font-size:10px;font-weight:700;border-radius:6px;padding:0 4px;white-space:nowrap}
