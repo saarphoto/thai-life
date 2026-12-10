@@ -31,7 +31,7 @@ export const BIZ = {
 const BIZ_ORDER = ['shake', 'massage', 'stay', 'attr'];
 const LV_SCALE = [0.8, 0.9, 0.98, 1.06];
 // the Thailand map signs: above or below the marker and a sideways nudge, so close cities (Samui, Phangan) never overlap
-const PIN_LAB = { bkk: { up: 1, dx: -10 }, cnx: { side: 1 }, hkt: { up: 1, dx: 14 }, usm: { up: 0, dx: -20 }, kpg: { up: 1, dx: 22 }, pty: { up: 1, dx: 0 } };
+const PIN_LAB = { cnx: { up: 0, dx: 0 }, bkk: { up: 0, dx: -20 }, pty: { up: 1, dx: -10 }, hkt: { up: 0, dx: 4 }, kpg: { left: 1 }, usm: { left: 1 } };
 const PIN_IC = { bkk: 'temple', cnx: 'palm', hkt: 'boat', usm: 'wave', kpg: 'moon', pty: 'party' };
 const PIN_SVG = '<svg viewBox="0 0 30 40"><path d="M15 39C15 39 3 24 3 14.5a12 12 0 0124 0C27 24 15 39 15 39z" fill="#ff3b4e" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>';
 const PIN_LOCK = '<svg viewBox="0 0 30 40"><path d="M15 39C15 39 3 24 3 14.5a12 12 0 0124 0C27 24 15 39 15 39z" fill="#8b97ab" stroke="#fff" stroke-width="2.5"/><rect x="10" y="12" width="10" height="8" rx="1.5" fill="#fff"/><path d="M12 12.5v-2a3 3 0 016 0v2" stroke="#fff" stroke-width="2" fill="none"/></svg>';
@@ -209,21 +209,21 @@ const SKIP_STARS = (ms) => Math.max(2, Math.ceil(ms / (6 * MIN))); // 1 star per
 const CREW_COST = [0, 25, 60];
 
 export const CITIES = [
-  { id: 'bkk', name: 'בנגקוק', street: 'רחוב קאו סאן', img: 'assets/city_bkk2.webp', pin: [0.5, 0.35], f: 1, ready: true, level: 1,
+  { id: 'bkk', name: 'בנגקוק', street: 'רחוב קאו סאן', img: 'assets/city_bkk2.webp', pin: [0.43, 0.33], f: 1, ready: true, level: 1,
     nodes: [[0.48, 0.955], [0.49, 0.6], [0.58, 0.18]],
     spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] },
     sprites: true,
     biz: { shake: { icon: '🍜', names: ['עגלת פאד תאי', 'דוכן פאד תאי', 'מסעדת נודלס', 'ארמון הפאד תאי'] } },
     attr: { icon: '🛕', names: ['סיורי טוק־טוק', 'דוכן סיורים', 'סוכנות טיולים', 'מרכז סיורי פרימיום'] } },
-  { id: 'cnx', name: 'צ׳אנג מאי', street: 'שביל הג׳ונגל', img: 'assets/city_cnx2.webp', pin: [0.2, 0.15], f: 1.7, level: 6, ready: true, veh: '🚙',
+  { id: 'cnx', name: 'צ׳אנג מאי', street: 'שביל הג׳ונגל', img: 'assets/city_cnx2.webp', pin: [0.27, 0.155], f: 1.7, level: 6, ready: true, veh: '🚙',
     spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 180000, stars: 18 }, biz: { shake: { icon: '☕', names: ['עגלת קפה', 'בית קפה קטן', 'קפה הרים', 'רשת קפה'] }, massage: { icon: '🛵', names: ['קטנוע אחד', 'השכרת קטנועים', 'מוסך קטנועים', 'ממלכת הקטנועים'] }, stay: { icon: '⛺', names: ['אוהל פשוט', 'אוהלי גלמפינג', 'מחנה בתי עץ', 'כיפות בשמיים'] } }, attr: { icon: '🐘', names: ['פינת האכלה לפילים', 'מקלט פילים', 'שמורת הנהר', 'עמק הפילים המוזהב'] } },
-  { id: 'hkt', name: 'פוקט', street: 'רחוב בנגלה', img: 'assets/city_hkt.webp', pin: [0.19, 0.72], f: 2.9, level: 13, ready: true, veh: '🚐',
+  { id: 'hkt', name: 'פוקט', street: 'רחוב בנגלה', img: 'assets/city_hkt.webp', pin: [0.17, 0.615], f: 2.9, level: 13, ready: true, veh: '🚐',
     spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 1600000, stars: 38 }, biz: { shake: { icon: '🥞', names: ['עגלת רוטי', 'דוכן רוטי', 'קפה רוטי על החוף', 'ארמון הרוטי'] }, massage: { icon: '🚤', names: ['סירת זנב ארוך', 'סירות טיולים', 'מרינת סירות מהירות', 'נמל הקטמרנים המלכותי'] }, stay: { icon: '🏖️', names: ['גסטהאוס על החוף', 'מלון חוף', 'וילות על הצוק', 'ריזורט גן עדן'] } }, attr: { icon: '🧗', names: ['אומגה קטנה', 'פארק אומגות', 'טיסה בג׳ונגל', 'הרפתקת השמיים המוזהבת'] } },
-  { id: 'usm', name: 'קוסמוי', street: 'חוף למאי', img: 'assets/city_usm.webp', pin: [0.68, 0.69], f: 4.9, level: 20, ready: true, veh: '🏍️',
+  { id: 'usm', name: 'קוסמוי', street: 'חוף למאי', img: 'assets/city_usm.webp', pin: [0.81, 0.715], f: 4.9, level: 20, ready: true, veh: '🏍️',
     spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 6000000, stars: 55 }, biz: { shake: { icon: '🥥', names: ['ערימת קוקוסים', 'דוכן קוקוסים', 'בר קוקוסים', 'חוות קוקוסים'] }, massage: { icon: '🌅', names: ['כיסא נוח', 'בר שקיעה', 'מרפסת שקיעה', 'מועדון שקיעה'] }, stay: { icon: '🛖', names: ['בונגלו פשוט', 'בונגלו על החוף', 'ריזורט בונגלו', 'וילות על המים'] } }, attr: { icon: '🚙', names: ['ג׳יפ אחד', 'סיורי ג׳יפים', 'ספארי ג׳יפים', 'צי ספארי בג׳ונגל'] } },
-  { id: 'kpg', name: 'קופנגן', street: 'רחוב האד רין', img: 'assets/city_kpg.webp', pin: [0.78, 0.615], f: 8.4, level: 26, ready: true, veh: '🛵',
+  { id: 'kpg', name: 'קופנגן', street: 'רחוב האד רין', img: 'assets/city_kpg.webp', pin: [0.76, 0.6], f: 8.4, level: 26, ready: true, veh: '🛵',
     spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'מעבורת', icon: '⛴️', baht: 14000000, stars: 70 }, biz: { shake: { icon: '🥤', names: ['עגלת שייקים', 'דוכן שייקים', 'בר שייקים', 'רשת שייקים'] }, massage: { icon: '🧘', names: ['מזרן יוגה', 'סטודיו יוגה', 'מרכז יוגה', 'ריטריט יוגה'] }, stay: { icon: '🌴', names: ['ערסל בג׳ונגל', 'בונגלו בג׳ונגל', 'ריזורט בג׳ונגל', 'ריזורט על הצוק'] } }, attr: { icon: '🌕', names: ['דוכן משקאות על החוף', 'בר חוף', 'בר מסיבות', 'מסיבת ירח מלא'] } },
-  { id: 'pty', name: 'פאטיה', street: 'רחוב ווקינג סטריט', img: 'assets/city_pty.webp', pin: [0.66, 0.465], f: 14, level: 32, ready: true, veh: '🏎️',
+  { id: 'pty', name: 'פאטיה', street: 'רחוב ווקינג סטריט', img: 'assets/city_pty.webp', pin: [0.77, 0.47], f: 14, level: 32, ready: true, veh: '🏎️',
     spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 30000000, stars: 90 }, biz: { shake: { icon: '🏮', names: ['דוכן בשוק', 'שורת דוכנים', 'שוק אוכל', 'שוק לילה ענק'] }, massage: { icon: '🌊', names: ['אופנוע ים אחד', 'השכרת אופנועי ים', 'מרכז ספורט ימי', 'מועדון ספורט ימי'] }, stay: { icon: '🏙️', names: ['חדר מעל בר', 'מלון חוף', 'מגדל מלון', 'מגדל יוקרה על המפרץ'] } }, attr: { icon: '🥊', names: ['זירת אימון', 'מכון מואי תאי', 'זירת קרבות', 'אצטדיון מואי תאי'] } },
 ];
 
@@ -380,15 +380,25 @@ body.cityload #pins .pin.tap{animation:pintap .5s ease-in-out infinite}
 .pill.bump{animation:bump .3s}
 i.bc{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a0,#ffc928 55%,#c98a00);font-style:normal;color:#7a4a00;font-size:14px;font-weight:800;box-shadow:inset 0 -2px 0 rgba(122,74,0,.35);flex:none}
 i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:normal;color:var(--gold);font-size:22px;line-height:1;text-shadow:0 2px 0 #c98a00;flex:none}
-.prof{position:relative;display:flex;align-items:center;background:none;padding:0;flex:none;margin-right:16px}
-.prof .pav{position:relative;z-index:2;width:50px;height:50px;border-radius:15px;border:3px solid #ffc928;background:#0b2a6b;overflow:hidden;box-shadow:0 3px 0 #8a5a00,0 6px 10px rgba(0,0,0,.3);flex:none}
+.prof{position:relative;display:flex;align-items:center;background:none;padding:0;flex:none;margin-right:6px}
+.prof .pav{position:relative;z-index:2;width:56px;height:56px;border-radius:50%;border:3px solid #ffc928;background:#0b2a6b;overflow:hidden;box-shadow:0 3px 0 #8a5a00,0 6px 10px rgba(0,0,0,.3);flex:none}
 .pav img{width:100%;height:100%;object-fit:cover;display:block}
-.prof .pinfo{margin-left:-10px;padding:5px 22px 6px 16px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;border-left:0;border-radius:0 15px 15px 0;display:flex;flex-direction:column;gap:4px;width:88px;box-shadow:0 3px 0 #8a5a00}
+.prof .pinfo{margin-left:-14px;padding:5px 12px 7px 22px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;border-left:0;border-radius:0 15px 15px 0;display:flex;flex-direction:column;gap:4px;width:88px;box-shadow:0 3px 0 #8a5a00}
 .prof .pname{font:800 13px/1.1 'Rubik',sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:right}
 .prof .pxp{height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden}.prof .pxp i{display:block;height:100%;width:calc(var(--p,0)*1%);background:linear-gradient(90deg,#ffe066,#ffb300)}
-.plv{position:absolute;right:-17px;top:50%;width:36px;height:36px;margin-top:-18px;display:grid;place-items:center;font:900 13px/1 'Rubik',sans-serif;color:#0b2a6b;padding-top:3px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4.2 8.6 9.5 1.4-6.9 6.7 1.6 9.4L16 23.6l-8.4 4.5 1.6-9.4-6.9-6.7 9.5-1.4z' fill='%23ffc928' stroke='%238a5a00' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));z-index:3}
+.plv{position:absolute;left:34px;top:30px;width:36px;height:36px;display:grid;place-items:center;font:900 13px/1 'Rubik',sans-serif;color:#0b2a6b;padding-top:3px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4.2 8.6 9.5 1.4-6.9 6.7 1.6 9.4L16 23.6l-8.4 4.5 1.6-9.4-6.9-6.7 9.5-1.4z' fill='%23ffc928' stroke='%238a5a00' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));z-index:3}
 #world .tb2{left:auto;right:10px;top:calc(env(safe-area-inset-top,0px) + 128px)}
-.tb2{position:absolute;top:calc(env(safe-area-inset-top,0px) + 70px);left:10px;display:flex;gap:8px;z-index:3;direction:ltr}
+.tb2{position:absolute;top:calc(env(safe-area-inset-top,0px) + 76px);left:10px;display:flex;gap:8px;z-index:3;direction:ltr}
+.tile{position:relative;width:58px;height:58px;border-radius:16px;background:linear-gradient(180deg,#2f6ad6,#0b2a6b);border:3px solid #ffc928;box-shadow:0 0 0 2px #8a5a00,0 4px 0 #8a5a00,0 8px 12px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.25);display:grid;place-items:center;padding:0 0 8px}
+.tile .ic{width:30px;height:30px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.3))}
+.tile small{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ffe27a,#ffb300);color:#0b2a6b;font:900 11px/1 'Rubik',sans-serif;padding:4px 8px;border-radius:9px;border:2px solid #8a5a00}
+.tile em{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;background:#ff2d55;color:#fff;font:800 12px/18px 'Rubik',sans-serif;font-style:normal;padding:0 5px;border:2px solid #fff}
+.tile:active,.gobtn:active{transform:translateY(3px)}
+.wbot{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 22px);direction:ltr;pointer-events:none}
+.wbot>*{pointer-events:auto}
+.gobtn{flex:1;max-width:230px;height:64px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:24px;background:linear-gradient(180deg,#8ef05a 0%,#3fbf2a 50%,#22901a 100%);border:4px solid #ffc928;box-shadow:0 0 0 2px #8a5a00,0 6px 0 #1a6b12,0 10px 18px rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.45)}
+.gobtn b{font:900 25px/1 'Rubik',sans-serif;color:#fff;text-shadow:0 3px 0 #1a6b12}
+.gobtn .ic{width:34px;height:34px}
 .sqb{position:relative;width:52px;height:52px;border-radius:15px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;box-shadow:0 3px 0 #8a5a00,0 6px 10px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
 .sqb .ic{width:24px;height:24px}.sqb small{font:800 11px/1 'Rubik',sans-serif;color:#fff}
 .sqb em{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:800 12px/20px 'Rubik',sans-serif;font-style:normal;padding:0 5px;border:2px solid #fff}
@@ -411,14 +421,17 @@ i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:no
 .pin.down .lab{top:calc(100% + 4px)}
 .pin.side .lab{left:calc(100% + 2px);top:-2px;transform:none;flex-direction:row;align-items:center;gap:4px;direction:ltr}
 .pin.side .lab .bag{margin-top:0}
-.pin .plate{position:relative;display:flex;align-items:center;gap:7px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;border-radius:16px;padding:3px 14px 3px 3px;box-shadow:0 4px 0 #8a5a00,0 8px 14px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.22);direction:rtl}
-.pin .plate b{font:900 18px/1.1 'Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);background:none;border:0;padding:0;box-shadow:none}
-.pin .pico{order:-1;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc928 65%,#e09a00);display:grid;place-items:center;border:2px solid #fff;flex:none}
-.pin .pico .ic{width:20px;height:20px}
+.pin.sidel .lab{left:auto;right:calc(100% + 2px);top:-4px;transform:none}
+.pin .plate{position:relative;z-index:1;display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#2f6ad6 0%,#14408f 55%,#0b2a6b 100%);border:4px solid #ffc928;border-radius:20px;padding:5px 18px 5px 5px;box-shadow:0 0 0 2px #8a5a00,0 6px 0 #8a5a00,0 10px 18px rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.28);direction:rtl}
+.pin .plate b{font:900 22px/1.1 'Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);background:none;border:0;padding:0;box-shadow:none}
+.pin .pico{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a78e0,#0b2a6b);display:grid;place-items:center;border:3px solid #ffc928;flex:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.25)}
+.pin .pico .ic{width:22px;height:22px}
 .pin .plate .pdone{width:20px;height:20px}
 .pin .pbar{position:absolute;left:12px;right:12px;bottom:-6px;height:6px;border-radius:4px;background:#0b2a6b;border:2px solid #ffc928;overflow:hidden}
 .pin .pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffe066,#ffb300)}
-.pin .lab .bag{position:relative;transform:none;left:auto;top:auto;margin-top:10px;animation:none}
+.pin .lab .bag{position:relative;z-index:2;transform:none;left:auto;top:auto;margin-top:-6px;animation:none;background:linear-gradient(180deg,#fff0a8,#ffd23f 45%,#ffb300);border:3px solid #fff3c0;box-shadow:0 0 0 2px #b87a00,0 4px 0 #8a5a00,0 6px 10px rgba(0,0,0,.3);color:#0b2a6b;font:900 19px/1 'Rubik',sans-serif;padding:4px 16px 4px 6px;gap:6px}
+.pin .lab .bag i.bc{width:24px;height:24px;font-size:14px}
+.pin .lab .bag.agent{border-color:#bff3ef}
 .pin.lock .plate{background:linear-gradient(180deg,#6b7a96,#3d4a63);border-color:#c9d6ee;box-shadow:0 4px 0 #2a3347,0 8px 14px rgba(0,0,0,.3)}
 .pin.lock .pico{background:radial-gradient(circle at 35% 30%,#fff,#c9d6ee)}
 .pin.lock .mk{animation:none}
@@ -977,7 +990,7 @@ export class Meta {
       <span class="sp"></span>
       <div class="pill" data-stars>${STAR}<span>0</span></div>
       <div class="pill" data-wallet>${COIN}<span>0</span></div></div>
-      <div class="tb2">${withMap ? `<button class="sqb" data-world aria-label="למפת תאילנד"><i class="ic ic-map"></i><small>מפה</small></button><button class="sqb goalsbtn" data-goals aria-label="המשימות בעיר"><i class="ic ic-target"></i><small data-pct>0%</small><em></em></button>` : `<button class="sqb" data-pass aria-label="הדרכון שלי"><i class="ic ic-passport"></i><small>דרכון</small></button>`}</div>`;
+      ${withMap ? `<div class="tb2"><button class="tile" data-world aria-label="למפת תאילנד"><i class="ic ic-map"></i><small>מפה</small></button><button class="tile goalsbtn" data-goals aria-label="המשימות בעיר"><i class="ic ic-target"></i><small>משימות</small><em></em></button></div>` : ''}`;
   }
   build() {
     const stage = $('stage');
@@ -987,6 +1000,9 @@ export class Meta {
   <canvas class="fog" id="fog"></canvas>
   <div id="pins"></div></div>
   ${this.topbar('w', false)}
+  <div class="wbot"><button class="tile" data-pass><i class="ic ic-passport"></i><small>דרכון</small></button>
+    <button class="gobtn" id="wGo"><i class="ic ic-ride"></i><b>המשך מסע</b></button>
+    <button class="tile" id="wUp"><i class="ic ic-bolt"></i><small>שדרוגים</small></button></div>
 </div>
 <div class="overlay screen" id="cityScr" role="dialog" aria-label="מפת העיר">
   <div class="cityview" id="cityView"><div class="citypan" id="cityPan"><img class="mapimg" id="cityBg" alt=""><div id="cityItems"></div></div></div>
@@ -1010,6 +1026,8 @@ export class Meta {
     $('seaBtn').onclick = () => go('sea');
     $('riderBox').onclick = () => { this.sound.click(); this.briefBack = false; this.openRiders(); };
     $('upBtn').onclick = () => { this.sound.click(); this.openUpgrades(); };
+    $('wGo').onclick = () => { this.sound.click(); this.showCity(); };
+    $('wUp').onclick = () => { this.sound.click(); this.openUpgrades(); };
     $('sheetBg').onclick = () => this.closeSheet();
     window.addEventListener('resize', () => { if (this.screen === 'world') { this.drawFog(1); this.panWorld(0, 0); } });
     // the Thailand map can be dragged a little, like the city map, so nothing hides under the top bar or the screen edge
@@ -1169,6 +1187,7 @@ export class Meta {
   // ---------- Thailand map ----------
   showWorld() {
     this.show('world'); setTimeout(() => this.prefetchCities(), 300);
+    if ($('wUp')) $('wUp').style.visibility = this.obStage() >= 3 ? '' : 'hidden'; // ride upgrades open after a few rides
     const m = this.save.meta;
     let html = '';
     CITIES.forEach((c, i) => {
@@ -1176,10 +1195,10 @@ export class Meta {
       if (!open && !nextLocked) return;
       const pend = open ? this.cityPending(c) : 0;
       const ag = open && this.hasAgent(c), L = PIN_LAB[c.id] || { up: 1, dx: 0 }, pc = open ? this.pct(c) : 0;
-      const money = pend > 0 ? `<span class="bag${ag ? ' agent' : ''}" data-bag="${c.id}" role="button">${ag ? this.agentFace('fa') : ''}${COIN}${fmt(pend)}</span>` : '';
-      html += `<button class="pin${open ? '' : ' lock'}${L.side ? ' side' : L.up ? ' up' : ' down'}" data-c="${c.id}" style="left:${c.pin[0] * 100}%;top:${c.pin[1] * 100}%">
+      const money = pend > 0 ? `<span class="bag${ag ? ' agent' : ''}" data-bag="${c.id}" role="button">${COIN}${fmt(pend)}</span>` : '';
+      html += `<button class="pin${open ? '' : ' lock'}${L.left ? ' sidel' : L.side ? ' side' : L.up ? ' up' : ' down'}" data-c="${c.id}" style="left:${c.pin[0] * 100}%;top:${c.pin[1] * 100}%">
         <span class="mk">${open ? PIN_SVG : PIN_LOCK}</span>
-        <span class="lab" style="--dx:${L.dx}px"><span class="plate"><span class="pico"><i class="ic ic-${open ? PIN_IC[c.id] || 'temple' : 'lock'}"></i></span><b>${c.name}</b>${open && pc >= 100 ? '<i class="ic ic-medal pdone"></i>' : ''}${open && pc < 100 ? `<span class="pbar"><i style="width:${pc}%"></i></span>` : ''}</span>${money}</span></button>`;
+        <span class="lab" style="--dx:${L.dx}px"><span class="plate"><b>${c.name}</b>${open && pc >= 100 ? '<i class="ic ic-medal pdone"></i>' : ''}<span class="pico"><i class="ic ic-${open ? PIN_IC[c.id] || 'temple' : 'lock'}"></i></span></span>${money}</span></button>`;
     });
     $('pins').innerHTML = html;
     this.panWorld(0, 0);
@@ -1269,12 +1288,12 @@ export class Meta {
     if (!this.clouds) { let s = 7; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280); this.clouds = Array.from({ length: 70 }, () => [rnd(), rnd(), 0.06 + rnd() * 0.12]); }
     const paint = (k) => {
       ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(200,218,240,0.62)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(215,230,248,0.42)'; ctx.fillRect(0, 0, W, H);
       for (const [x, y, r] of this.clouds) { const g = ctx.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * W * 1.6); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(245,248,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x * W, y * H, r * W * 1.6, 0, 7); ctx.fill(); }
       ctx.globalCompositeOperation = 'destination-out';
       for (const id of m.reveal) {
         const c = this.city(id), f = fresh.includes(id) ? k : 1; if (f <= 0) continue;
-        const R = 0.3 * W * f, x = c.pin[0] * W, y = c.pin[1] * H;
+        const R = 0.4 * W * f, x = c.pin[0] * W, y = c.pin[1] * H;
         const g = ctx.createRadialGradient(x, y, R * 0.35, x, y, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       }
