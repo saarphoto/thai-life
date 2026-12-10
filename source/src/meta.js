@@ -519,6 +519,8 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .biz .coinb.full{background:var(--gold);color:var(--navy)}
 .biz .srow{position:relative;display:flex;justify-content:center;align-items:center;gap:4px}.biz .srow .coinb{position:relative;top:0;right:0;z-index:3;font-size:12px;padding:0 6px 0 1px;border-width:2px}.biz .srow .coinb i.bc{width:15px;height:15px;font-size:9px}.biz .under .sign{font-size:11px;padding:3px 7px}.biz .under .lv span{width:7px;height:7px}.biz .under .lv{margin-top:2px}.biz .srow .vip{position:absolute;top:-40px;right:-8px}
 .biz .vip{position:absolute;top:-10px;right:0;font-size:26px;animation:bob2 .8s ease-in-out infinite}
+.biz .under .vipb{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:linear-gradient(#fff3b0,#ffc928);border:2px solid #b07800;color:#0b2a6b;font:800 13px Rubik,sans-serif;box-shadow:0 3px 0 #8a5a00,0 6px 12px rgba(0,0,0,.3);animation:cbob 1.1s ease-in-out infinite;cursor:pointer}
+.biz .under .vipb .ic{width:16px;height:16px}
 @keyframes bob2{50%{transform:translateY(-5px)}}
 .bottombar{position:absolute;left:0;right:0;bottom:0;padding:40px 12px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:3;background:linear-gradient(180deg,rgba(13,40,110,0) 0,rgba(13,40,110,.7) 34px,#0e2a6e 70px,#0a1f55 100%);pointer-events:none}.bottombar>*{pointer-events:auto}
 
@@ -1589,7 +1591,7 @@ export class Meta {
         inner = (c.sprites ? `<img class="spr" src="${this.spr(c, k, b.lv)}" alt="">` : `<span class="b">${this.bizIcon(c, k)}</span>`)
           // the income bubble sits on the corner of the business's own name sign, so a tall building never pushes it
           // under the top bar or onto a neighbour's sign
-          + `<span class="under"><span class="bplate" style="--c1:${bizKind(c.id, k).c[0]};--c2:${bizKind(c.id, k).c[1]}"><span class="pico"><i class="ic ic-${bizKind(c.id, k).ic}"></i></span><b>${this.bizName(c, k, b.lv)}</b></span>${vip ? '<span class="vip" data-vip="1">⭐</span>' : p >= this.showMin(c) ? `<span class="coinb${full ? ' full' : ''}" data-col="1">${COIN}${fmt(p)}${k === hintK ? '<span class="coach">הקש כאן לאסוף</span>' : ''}</span>` : ''}`
+          + `<span class="under"><span class="bplate" style="--c1:${bizKind(c.id, k).c[0]};--c2:${bizKind(c.id, k).c[1]}"><span class="pico"><i class="ic ic-${bizKind(c.id, k).ic}"></i></span><b>${this.bizName(c, k, b.lv)}</b></span>${vip ? '<span class="vipb" data-vip="1">⭐ אורח VIP</span>' : ''}${p >= this.step(c) ? `<span class="coinb${full ? ' full' : ''}" data-col="1">${COIN}${fmt(p)}${k === hintK ? '<span class="coach">הקש כאן לאסוף</span>' : ''}</span>` : ''}`
           + `<span class="lv">${[1, 2, 3, 4].map((i) => `<span class="${i <= b.lv ? 'on' : ''}"></span>`).join('')}</span></span>`
 
       }
@@ -1607,10 +1609,11 @@ export class Meta {
       }
       if (e.dataset.v === state) continue;
       e.dataset.v = state; e.innerHTML = inner; requestAnimationFrame(() => this.fitCoach());
-      const btn = e.querySelector('[data-col],[data-vip]');
+      // the VIP guest and the money are two separate things on the sign: each has its own tap
+      const vb = e.querySelector('[data-vip]'); if (vb) vb.onclick = (ev) => { ev.stopPropagation(); this.claimVip(vb); };
+      const btn = e.querySelector('[data-col]');
       if (btn) btn.onclick = (ev) => {
         ev.stopPropagation();
-        if (btn.dataset.vip) { this.claimVip(btn); return; }
         const got = this.collect(c, k);
         if (got > 0) { this.flyCoins(btn); this.toast(`+${fmt(got)} ${COIN}`); this.sound.bigCoin(); setTimeout(() => { this.setBars(); this.bump('[data-wallet]'); this.renderLive(); }, 600); }
       };
