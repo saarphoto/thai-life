@@ -211,6 +211,29 @@ export class UI {
     }
     card();
     if (this.onNextRider) this.onNextRider($('oNext'), rb);
+    this.fitOver();
+  }
+  // the end card always fits the phone: on a short screen the whole card shrinks a little instead of being cut at the top and bottom
+  fitOver() {
+    const ov = $('over'), cd = ov && ov.querySelector('.card'); if (!cd) return;
+    const fit = () => {
+      // shrink the card with 'scale' (layout untouched), and widen its layout by the same amount, so the
+      // text keeps its line breaks and the card looks like the full one, just a bit smaller
+      const cs = getComputedStyle(ov);
+      const avail = ov.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6;
+      const aw = ov.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      cd.style.scale = ''; cd.style.width = ''; cd.style.maxWidth = ''; cd.style.flexShrink = '';
+      if (cd.offsetHeight <= avail || avail < 200) return;
+      cd.style.flexShrink = '0'; const base = Math.min(aw, 360); let k = Math.max(0.62, avail / cd.offsetHeight);
+      for (let i = 0; i < 6; i++) { // a wider layout is shorter: settle on the biggest size that fits
+        const w = base / k; cd.style.width = w + 'px'; cd.style.maxWidth = w + 'px';
+        const kn = Math.max(0.62, Math.min(1, (avail / cd.offsetHeight) * 0.995));
+        if (Math.abs(kn - k) < 0.01) { k = Math.min(k, kn); break; } k = (k + kn) / 2;
+      }
+      const w = base / k; cd.style.width = w + 'px'; cd.style.maxWidth = w + 'px'; cd.style.scale = String(k);
+    };
+    fit(); requestAnimationFrame(fit); setTimeout(fit, 350); // again once the passenger row and fonts are in
+    if (!this._fitBound) { this._fitBound = true; window.addEventListener('resize', () => { if (ov.classList.contains('on') || ov.offsetParent) fit(); }); }
   }
   // count a number up to its value (from `from` x value), ease-out, after `delay` seconds
   rollUp(el, v, suf, from, dur, delay = 0, pre = '') {
