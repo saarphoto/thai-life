@@ -201,11 +201,16 @@ const SIGNS = {
 };
 const signText = (c, k, lv) => ''; // signs now show the Hebrew business name (bizName); the English table stays for reference
 
+// ride upgrades: the bridge between the businesses (money) and the rides. Each one is something you feel on the next ride.
+// prices climb from about one Bangkok ride to many late-city rides, so there is always a real choice between a business and an upgrade
 export const UPGRADES = [
-  { id: 'magnet', icon: '🧲', name: 'מגנט פתיחה', cost: [6000, 12000, 24000, 45000, 80000], val: [0, 3, 5, 7, 9, 11], txt: (v) => `${v} שניות` },
-  { id: 'bigcoin', icon: '🪙', name: 'מטבע גדול', cost: [8000, 16000, 30000, 55000, 90000], val: [10, 12, 14, 16, 18, 20], txt: (v) => `${v * 10} ฿ למטבע` },
-  { id: 'turbo', icon: '⚡', name: 'שייק טורבו', cost: [7000, 14000, 28000, 50000, 85000], val: [0, 0.5, 1, 1.5, 2, 2.5], txt: (v) => `עוד ${v} שניות` },
+  { id: 'magnet', ic: 'magnet', c: ['#9b5de5', '#5b2a9e'], name: 'מגנט משודרג', desc: 'כל מגנט בדרך מחזיק יותר זמן', lvl: 1, cost: [12000, 50000, 200000, 750000, 2500000], val: [6, 8, 10, 12, 14, 16], txt: (v) => `${v} שניות לכל מגנט` },
+  { id: 'finish', ic: 'trophy', c: ['#38c172', '#1e7e45'], name: 'בונוס הגעה', desc: 'פרס נוסף כשמגיעים לסוף המסלול', lvl: 1, cost: [15000, 60000, 240000, 900000, 3000000], val: [0, 10, 20, 30, 40, 50], txt: (v) => `${v}% תוספת לרווח` },
+  { id: 'turbocash', ic: 'bolt', c: ['#ff9f1c', '#c2410c'], name: 'טורבו רווחים', desc: 'מטבעות שווים יותר בזמן טורבו', lvl: 3, cost: [20000, 80000, 300000, 1100000, 3500000], val: [[1, 0], [2, 0], [2, 1], [3, 1], [3, 2], [3, 3]], txt: (v) => `מטבעות פי ${v[0]}${v[1] ? ` וטורבו ארוך ב־${v[1]} שנ׳` : ''}` },
+  { id: 'shield', ic: 'shield', c: ['#3d8bfd', '#1a4fb0'], name: 'מגן התנגשות', desc: 'סופג מכה בלי לאבד לב', lvl: 6, cost: [40000, 400000, 3000000], val: [0, 1, 2, 3], txt: (v) => (v === 1 ? 'מגן אחד בכל נסיעה' : `${v} מגנים בכל נסיעה`) },
+  { id: 'revive', ic: 'heart', c: ['#ff5c7c', '#c2183c'], name: 'הזדמנות שנייה', desc: 'ממשיכים מאותה נקודה כשנגמרים הלבבות', lvl: 10, cost: [60000, 600000, 4000000], val: [0, 1, 2, 3], txt: (v) => (v === 1 ? 'חוזרים עם לב אחד' : `חוזרים עם ${v} לבבות`) },
 ];
+const upMax = (u) => u.cost.length;
 
 // player level: early levels come fast, later ones slow down
 export const xpFor = (l) => Math.round((80 * Math.pow(l, 1.5)) / 10) * 10; // XP to go from level l to l+1
@@ -417,6 +422,18 @@ button:active,.bag:active,[role=button]:active{scale:.96}
 .sqb .ic{width:24px;height:24px}.sqb small{font:800 11px/1 'Rubik',sans-serif;color:#fff}
 .sqb em{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:800 12px/20px 'Rubik',sans-serif;font-style:normal;padding:0 5px;border:2px solid #fff}
 .profhead{position:relative;width:110px;margin:0 auto 12px}
+.ucard{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:10px 12px;margin:8px 0;text-align:right;box-shadow:0 3px 0 rgba(11,42,107,.18);border:2px solid rgba(11,42,107,.08)}
+.ucard .uic{flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(var(--c1),var(--c2));border:3px solid #ffc928;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.ucard .uic .ic{width:30px;height:30px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+.ucard .utx{flex:1;min-width:0}.ucard .utx b{display:block;color:var(--navy);font-size:17px;line-height:1.2}
+.ucard .utx small{display:block;color:#5a6a8a;font-size:13px;line-height:1.3;margin-top:2px}
+.ucard .utx small.unx{color:#1f6fd1;font-weight:700}
+.ucard .upips{display:flex;gap:4px;margin-top:6px}.ucard .upips i{width:18px;height:6px;border-radius:4px;background:#e6dcc6}.ucard .upips i.on{background:linear-gradient(90deg,var(--c1),var(--c2))}
+.ucard .ubuy{flex:none;display:flex;align-items:center;gap:4px;padding:8px 10px;border-radius:14px;border:0;background:linear-gradient(#ffe066,#ffc928);color:var(--navy);font:800 15px Rubik,sans-serif;box-shadow:0 4px 0 #c98a00;transition:transform .14s}
+.ucard .ubuy:active{transform:scale(.96)}.ucard .ubuy:disabled{filter:grayscale(1);opacity:.55}.ucard .ubuy .ic{width:18px;height:18px}
+.ucard .umax{flex:none;color:#1f8a4c;font-weight:800;font-size:14px}
+.ucard .ulock{flex:none;display:flex;align-items:center;gap:4px;color:#5a6a8a;font-weight:800;font-size:14px;background:#eee6d4;border-radius:12px;padding:6px 9px}.ucard .ulock .ic{width:16px;height:16px}
+.ucard.locked .uic{filter:grayscale(.85);opacity:.7}.ucard.locked .utx b{color:#6b7591}
 .sheet .shx{position:sticky;top:0;float:left;z-index:3;width:44px;height:44px;margin:-4px -4px -44px 0;border-radius:50%;border:3px solid #ffc928;background:linear-gradient(#1f4fae,#0b2a6b);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #8a5a00,0 6px 12px rgba(0,0,0,.25);padding:0;transition:transform .14s}
 .sheet .shx:active{transform:scale(.96)}.sheet .shx .ic{width:20px;height:20px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
 .profhead .plv{position:absolute;right:-16px;bottom:-10px;width:42px;height:46px;font-size:17px}
@@ -682,6 +699,8 @@ export class Meta {
     const m = save.meta;
     m.cities = m.cities || {};
     m.up = m.up || {};
+    // the old upgrades (big coin, turbo shake) carry over to the ones that replaced them
+    if (!m.upv2) { if (m.up.bigcoin) m.up.finish = Math.max(m.up.finish | 0, m.up.bigcoin); if (m.up.turbo) m.up.turbocash = Math.max(m.up.turbocash | 0, m.up.turbo); delete m.up.bigcoin; delete m.up.turbo; m.upv2 = 1; }
     m.reveal = Array.isArray(m.reveal) ? m.reveal : ['bkk'];
     m.city = m.city || 'bkk';
     if (!RIDERS.some((r) => r.id === m.rider)) m.rider = RIDERS[0].id;
@@ -802,7 +821,7 @@ export class Meta {
     return true;
   }
   cityPending(city) { const mn = this.showMin(city); return BIZ_ORDER.reduce((a, k) => { const p = this.pending(city, k); return a + (p >= mn ? p : 0); }, 0); } // only what the city screen shows as bubbles
-  upLevel(id) { return Math.max(0, Math.min(5, this.save.meta.up[id] | 0)); }
+  upLevel(id) { const u = UPGRADES.find((x) => x.id === id); return u ? Math.max(0, Math.min(upMax(u), this.save.meta.up[id] | 0)) : 0; }
   // every business under construction right now (one per build crew)
   builds() { const out = []; for (const c of CITIES) { const cs = this.cs(c.id); for (const k of BIZ_ORDER) if (cs.biz[k].bld) out.push({ c, k, b: cs.biz[k] }); } return out; }
   crews() { return this.save.meta.crews || 1; }
@@ -849,9 +868,14 @@ export class Meta {
     const c = this.city(), s = this.cs(c.id).biz;
     const up = (id) => UPGRADES.find((u) => u.id === id).val[this.upLevel(id)];
     return {
-      bigCoin: up('bigcoin'),
-      turboAdd: up('turbo'),
-      magnet: up('magnet'),
+      bigCoin: 10,
+      turboAdd: up('turbocash')[1],
+      turboCash: up('turbocash')[0],
+      magDur: up('magnet'),
+      finishPct: up('finish'),
+      shields: up('shield'),
+      revive: up('revive'),
+      magnet: 0,
       hearts: 3,
       brakes: 0,
       finishMul: 1,
@@ -1800,18 +1824,29 @@ export class Meta {
     });
   }
   openUpgrades() {
+    const m = this.save.meta;
     const rows = UPGRADES.map((u) => {
-      const l = this.upLevel(u.id), cost = l < 5 ? u.cost[l] : 0;
-      return `<div class="urow"><span class="em">${u.icon}</span><span><b>${u.name}</b><small>${l < 5 ? 'הבא: ' + u.txt(u.val[l + 1]) : u.txt(u.val[l])}</small></span>
-        ${l < 5 ? `<button data-u="${u.id}" ${this.save.wallet >= cost ? '' : 'disabled'}>${COIN}${fmt(cost)}</button>` : '<b>מקס׳</b>'}</div>`;
+      const l = this.upLevel(u.id), mx = upMax(u), locked = m.lvl < u.lvl, cost = l < mx ? u.cost[l] : 0;
+      const pips = Array.from({ length: mx }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
+      const now = l > 0 ? u.txt(u.val[l]) : '';
+      const next = l < mx ? `הבא: ${u.txt(u.val[l + 1])}` : 'שדרוג מלא';
+      const btn = locked ? `<span class="ulock"><i class="ic ic-lock"></i>רמה ${u.lvl}</span>`
+        : l < mx ? `<button class="ubuy" data-u="${u.id}" ${this.save.wallet >= cost ? '' : 'disabled'}>${COIN}<bdi dir="ltr">${fmt(cost)}</bdi></button>` : '<span class="umax">מקסימום</span>';
+      return `<div class="ucard${locked ? ' locked' : ''}" style="--c1:${u.c[0]};--c2:${u.c[1]}"><span class="uic"><i class="ic ic-${u.ic}"></i></span>
+        <span class="utx"><b>${u.name}</b><small>${locked || !l ? u.desc : `עכשיו: ${now}`}</small>${locked ? '' : `<small class="unx">${next}</small>`}<span class="upips">${pips}</span></span>${btn}</div>`;
     }).join('');
-    this.openSheet(`<h3>שדרוגים לנסיעה</h3>${rows}<button class="alt" id="uClose" style="margin-top:12px">סגור</button>`, () => {
+    this.openSheet(`<button class="shx" id="uX" aria-label="סגור"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>
+      <h3>שדרוגי מסע</h3><p class="small" style="margin:2px 0 10px">שדרג את היכולות שלך וצא לדרך</p>${rows}<button class="alt" id="uClose" style="margin-top:12px">סגור</button>`, () => {
       $('uClose').onclick = () => this.closeSheet();
+      $('uX').onclick = () => { this.sound.click(); this.closeSheet(); };
       for (const b of $('sheet').querySelectorAll('[data-u]')) b.onclick = () => {
         const u = UPGRADES.find((x) => x.id === b.dataset.u), l = this.upLevel(u.id);
-        if (l >= 5 || this.save.wallet < u.cost[l]) return;
-        this.save.wallet -= u.cost[l]; this.save.meta.up[u.id] = l + 1; this.persist();
+        if (l >= upMax(u) || m.lvl < u.lvl || this.save.wallet < u.cost[l]) return;
+        const top = $('sheet').scrollTop;
+        this.save.wallet -= u.cost[l]; m.up[u.id] = l + 1; this.persist();
         this.sound.stageUp && this.sound.stageUp(); this.setBars(); this.renderLive(); this.openUpgrades();
+        $('sheet').scrollTop = top;
+        this.toast(`${u.name}: ${u.txt(u.val[l + 1])}`, 1800);
       };
     });
   }

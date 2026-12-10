@@ -87,7 +87,7 @@ const chance = (p) => r() < p;
 
 export class Game {
   constructor({ scene, camera, world, particles, sound, ui, save }) {
-    this.mods = { bigCoin: 10, turboAdd: 0, hearts: 3, finishMul: 1, magnet: 0, cash: 1 };
+    this.mods = { bigCoin: 10, turboAdd: 0, hearts: 3, finishMul: 1, magnet: 0, cash: 1, shields: 0, revive: 0, turboCash: 1, magDur: 0, finishPct: 0 };
     Object.assign(this, { scene, camera, world, particles, sound, ui, save });
     this.state = 'menu';
     this.tuk = makeTukTuk({});
@@ -524,7 +524,7 @@ export class Game {
     Object.assign(this, {
       lane: 1, x: 0, laneFrom: 0, laneTo: 0, laneT: 1, jumpT: -1, y: 0,
       speed: 12, runTime: 0, dist: 0, hearts: this.mods.hearts, hitsTaken: 0, bigCoins: 0, shakesTaken: 0, maxMult: 1, heartsTaken: 0, bigMissed: 0, midT: 0, usedMid: false, rampJumps: 0, earnings: 0, coinsCollected: 0,
-      invuln: 0, hitSlow: 1, brakeT: 0, brakeCd: 0, puddleT: 0, shield: false,
+      invuln: 0, hitSlow: 1, brakeT: 0, brakeCd: 0, puddleT: 0, shields: this.mods.shields || 0, revived: false, finishPctBonus: 0,
       power: { magnet: 0, turbo: 0, multiplier: 0, songkran: 0, fly: 0 }, brakes: BRAKES_START + (this.mods.brakes || 0), heartIdx: 0, recordPlaced: false, recordPassed: false, recordFlag: null, setIdx: 0, alley: null, eleRows: 0, air: false, vy: 0, roofY: 0, chain: 0, maxChain: 0, mult: 1, nearSlow: 0, nextBill: 120, bbCount: 0, turboIdx: 0, zig: 0, sinceRest: 0, restEvery: 13, slowT: 0, goldDone: false, goldSpawned: false, goldGot: false, coinsSpawned: 0, nextBig: 5, graceT: 0, flyY: 0, prevPow: {}, turboF: 1, rampY: 0, onRamp: false, hornCd: 0, hornT: 0,
       stage: 1, stageDist: 0, stageLen: LEVEL.length, prevHd: 0, finishBonus: 0, won: false, lastTier: 0,
       ahead: 46, prevSafe: 1, rowIndex: 0, nextHeart: 1e9, nextPower: 14 + r() * 6,
@@ -934,6 +934,10 @@ export class Game {
     const bonus = Math.round((150 + this.hearts * 50) * this.mods.finishMul);
     this.earn(bonus, null);
     this.finishBonus = bonus;
+    if (this.mods.finishPct > 0) { // arrival bonus (ride upgrade): a share of the ride's earnings on top, paid only for reaching the end
+      const st = this.moneyStep(), extra = Math.round((this.earnings * this.mods.finishPct) / 100 / st) * st;
+      if (extra > 0) { this.earnings += extra; this.finishPctBonus = extra; this.ui.setEarnings(this.earnings); setTimeout(() => this.ui.showHint(`🏆 בונוס הגעה +${extra.toLocaleString('en-US')} ฿`, 2.2), 500); this.sound.bigCoin(); }
+    }
     this.particles.emit(this.x, 3, -4, { n: 80, colors: [0xffd23f, 0xff6f91, 0x14c1b8, 0xffffff], speed: 7, up: 7, life: 1.4, size: 0.9, grav: -6, world: 0 });
   }
 
@@ -1273,11 +1277,12 @@ export class Game {
       return;
     }
     if (!noKnock) this.knockAway(o);
-    if (this.shield) {
-      this.shield = false; this.invuln = 1.0;
+    if (this.shields > 0) {
+      // the shield saves the heart, but it is still a crash: 'no crash' passengers and bonuses stay honest
+      this.shields--; this.invuln = 1.0; this.hitsTaken++; this.cleanDist = 0; this.combo = 0;
       this.sound.shieldBreak(); this.addTrauma(0.35);
       this.particles.emit(this.x, 1.3, 0, { n: 30, colors: [0xffe7a0, 0xffffff, 0xffb020], speed: 5, up: 3, life: 0.7, size: 0.8 });
-      this.ui.popupWorld('המגן הציל אותך!', this.x, 3, 0, '#ffe7a0');
+      this.ui.popupWorld(this.shields > 0 ? `המגן ספג את המכה! נשארו ${this.shields}` : 'המגן ספג את המכה!', this.x, 3, 0, '#ffe7a0');
       return;
     }
     this.hearts -= 1; this.hitsTaken++; this.buzz(70);
@@ -1288,7 +1293,7 @@ export class Game {
     this.ui.flashDamage();
     this.ui.setHearts(this.hearts, true);
     if (navigator.vibrate) { try { navigator.vibrate(80); } catch (e) {} }
-    if (this.hearts <= 0) this.die();
+    if (this.hearts <= 0) { if (this.mods.revive > 0 && !this.revived) this.revive(); else this.die(); }
   }
 
   // collided obstacles tumble off the road and shrink away so they never block the camera
@@ -1298,6 +1303,17 @@ export class Game {
     this.particles.emit(o.x, 1, o.z, { n: 16, colors: [0xffd23f, 0xff7a1a, 0xffffff], speed: 5, up: 4, life: 0.55, size: 0.8 });
   }
 
+  // second chance (ride upgrade): once per ride, the run carries on from the same spot with fresh hearts
+  revive() {
+    this.revived = true;
+    this.hearts = Math.min(this.mods.hearts, this.mods.revive);
+    this.invuln = 2.6; this.hitSlow = 1; this.hurtT = 0; this.wobble = 0;
+    for (const o of this.obstacles) if (o.z > -34 && o.z < 3 && !o.ramp && !o.decorOnly && !o.knock) this.knockAway(o); // clear the road just ahead
+    this.ui.setHearts(this.hearts, false, true); this.ui.flashHeal && this.ui.flashHeal();
+    this.ui.popupScreen('הזדמנות שנייה!', '#ff8fae');
+    this.sound.heal(); this.buzz([30, 40, 30, 40, 80]);
+    this.particles.emit(this.x, 1.4, 0, { n: 50, colors: [0xff6f91, 0xffffff, 0xffd23f], speed: 6, up: 5, life: 1, size: 0.9 });
+  }
   die() {
     this.state = 'dying'; this.dieT = 1.1;
     this.sound.gameOver(); this.sound.setMusic(false);
@@ -1374,9 +1390,11 @@ export class Game {
     const m = this.chain >= 230 ? 5 : this.chain >= 140 ? 4 : this.chain >= 75 ? 3 : this.chain >= 30 ? 2 : 1;
     if (m > this.mult) { this.mult = m; this.maxMult = Math.max(this.maxMult || 1, m); this.ui.setMult(m, true); this.sound.milestone(); }
   }
+  // turbo earnings (ride upgrade): every coin is worth more while the turbo runs
+  coinX() { return this.power.turbo > 0 ? this.mods.turboCash || 1 : 1; }
   collectCoin(c) {
     this.bumpChain(1);
-    const v = 1 * this.mult; // a coin is 1 ฿ (x the streak multiplier): a great run lands in the low thousands, not 30,000
+    const v = 1 * this.mult * this.coinX(); // a coin is 1 ฿ (x the streak multiplier): a great run lands in the low thousands, not 30,000
     this.coinsCollected++;
     this.earn(v, null);
     this.sound.coin(this.combo);
@@ -1417,12 +1435,12 @@ export class Game {
     const pos = { x: it.x, y: it.y, z: it.z };
     const burst = (cols, n = 30) => this.particles.emit(this.x, 1.3, 0, { n, colors: cols, speed: 4, up: 3, life: 0.7, size: 0.8 });
     if (it.kind === 'c100') { // big coin: no text needed, the number pops up
-      this.bumpChain(3); this.buzz(12); this.earn(this.mods.bigCoin * this.mult, pos); this.coinsCollected++; this.bigCoins++; this.sound.bigCoin();
+      this.bumpChain(3); this.buzz(12); this.earn(this.mods.bigCoin * this.mult * this.coinX(), pos); this.coinsCollected++; this.bigCoins++; this.sound.bigCoin();
       this.particles.emit(pos.x, pos.y, pos.z, { n: 24, colors: [0xffe14d, 0xffffff, 0xffb020], speed: 4, up: 3, life: 0.7, size: 0.8 });
       return;
     }
     if (it.kind === 'lantern') { // Chiang Mai: a sky lantern caught in mid-air
-      this.lanterns++; this.bumpChain(2); this.earn(5 * this.mult, pos); // ~50 ฿ x the streak: a treat, not a jackpot (checked against the ride audit) this.sound.bigCoin(); this.buzz(15);
+      this.lanterns++; this.bumpChain(2); this.earn(5 * this.mult * this.coinX(), pos); // ~50 ฿ x the streak: a treat, not a jackpot (checked against the ride audit) this.sound.bigCoin(); this.buzz(15);
       this.particles.emit(pos.x, pos.y, pos.z, { n: 26, colors: [0xffb347, 0xffe14d, 0xff7a1f], speed: 4, up: 4, life: 0.8, size: 0.8, grav: -2 });
       return;
     }
@@ -1448,14 +1466,15 @@ export class Game {
       return;
     }
     if (it.kind === 'sticky') { // mango sticky rice: the coins stick to you for a few seconds
-      this.power.magnet = Math.max(this.power.magnet, STICKY_MAG); this.stickyTaken = (this.stickyTaken || 0) + 1;
+      this.power.magnet = Math.max(this.power.magnet, this.mods.magDur || STICKY_MAG); this.stickyTaken = (this.stickyTaken || 0) + 1;
       if (this.sea) this.sound.seaShake(); else this.sound.shakeChime(); this.buzz([20, 30, 20]); burst([0xffffff, 0xffb81c, 0x5dffa0]);
-      this.ui.popupWorld('🍚 סטיקי רייס! מגנט מטבעות', this.x, 3, -0.5, '#7dffb0');
+      this.ui.popupWorld(`🍚 סטיקי רייס! מגנט ל־${this.mods.magDur || STICKY_MAG} שניות`, this.x, 3, -0.5, '#7dffb0');
       return;
     }
     if (it.kind === 'turbo') {
       if (this.sea) this.sound.seaShake(); else this.sound.shakeChime(); burst([0xffb020, 0xffffff]);
       this.invuln = 0; this.shakesTaken++; this.power.turbo = POWER_DUR.turbo + this.mods.turboAdd;
+      if ((this.mods.turboCash || 1) > 1) this.ui.popupWorld(`טורבו רווחים! מטבעות פי ${this.mods.turboCash}`, this.x, 3.2, -0.5, '#ffd23f');
       return;
     }
   }
@@ -1505,8 +1524,8 @@ export class Game {
     if (this.surfMesh) this.surfMesh.visible = flying && this.surfing;
     if (flying && this.surfing && Math.random() < dt * 30) this.particles.emit(this.x + (Math.random() - 0.5) * 1.6, this.flyY - 0.2, 0.6, { n: 2, colors: [0xffffff, 0xbfefff, 0x7fe3ff], speed: 2, up: 1.5, life: 0.5, size: 0.5, grav: -8 });
     if (flying) { this.kiteMesh.rotation.z = Math.sin(t * 3) * 0.25; this.kiteMesh.position.x = Math.sin(t * 2) * 0.4; u.chassis.rotation.x = damp(u.chassis.rotation.x, -0.08 + Math.sin(t * 2.5) * 0.05, 6, dt); }
-    this.shieldMesh.visible = this.shield;
-    if (this.shield) { this.shieldMesh.rotation.y += dt; this.shieldMesh.material.opacity = 0.22 + Math.sin(t * 6) * 0.06; }
+    this.shieldMesh.visible = this.shields > 0;
+    if (this.shields > 0) { this.shieldMesh.rotation.y += dt; this.shieldMesh.material.opacity = 0.22 + Math.sin(t * 6) * 0.06; }
     const pm = this.power.magnet, px2 = this.power.multiplier, ps = this.power.songkran;
     const blinkOut = (v) => v > 1.5 || Math.floor(v * 8) % 2 === 0; // blink in the last 1.5 s
     this.magnetRing.visible = this.magnetRing2.visible = pm > 0 && blinkOut(pm);
