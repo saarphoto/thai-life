@@ -30,8 +30,15 @@ export const BIZ = {
 };
 const BIZ_ORDER = ['shake', 'massage', 'stay', 'attr'];
 const LV_SCALE = [0.8, 0.9, 0.98, 1.06];
+// the Thailand map signs: above or below the marker and a sideways nudge, so close cities (Samui, Phangan) never overlap
+const PIN_LAB = { bkk: { up: 1, dx: -10 }, cnx: { side: 1 }, hkt: { up: 1, dx: 14 }, usm: { up: 0, dx: -20 }, kpg: { up: 1, dx: 22 }, pty: { up: 1, dx: 0 } };
+const PIN_IC = { bkk: 'temple', cnx: 'palm', hkt: 'boat', usm: 'wave', kpg: 'moon', pty: 'party' };
+const PIN_SVG = '<svg viewBox="0 0 30 40"><path d="M15 39C15 39 3 24 3 14.5a12 12 0 0124 0C27 24 15 39 15 39z" fill="#ff3b4e" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>';
+const PIN_LOCK = '<svg viewBox="0 0 30 40"><path d="M15 39C15 39 3 24 3 14.5a12 12 0 0124 0C27 24 15 39 15 39z" fill="#8b97ab" stroke="#fff" stroke-width="2.5"/><rect x="10" y="12" width="10" height="8" rx="1.5" fill="#fff"/><path d="M12 12.5v-2a3 3 0 016 0v2" stroke="#fff" stroke-width="2" fill="none"/></svg>';
+// the player's picture (more travellers can be added here: file assets/<key>.webp)
+const AVATARS = { av_hero: 'המטייל מהסיפור' };
 // how big each kind of business stands next to the others: a street cart is smaller than a hotel or a tour office
-const BIZ_SIZE = { shake: 0.84, massage: 0.93, stay: 1.04, attr: 1.04 };
+const BIZ_SIZE = { shake: [0.86, 0.95, 1, 1], massage: [0.9, 0.97, 1, 1], stay: [1, 1, 1, 1], attr: [1, 1, 1, 1] };
 // what each level actually is (shown in the business card); income = customers per hour x price where that applies
 const STORY = {
   bkk: {
@@ -367,16 +374,52 @@ body.cityload #pins .pin.tap{animation:pintap .5s ease-in-out infinite}
 .fog{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .topbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;z-index:3;direction:ltr}
 .topbar .sp{flex:1}
-.pill{display:flex;align-items:center;gap:5px;background:var(--navy);color:#fff;border:3px solid var(--gold);border-radius:999px;padding:2px 11px 2px 3px;font-weight:700;font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.25);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:flex;align-items:center;gap:4px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);color:#fff;border:3px solid var(--gold);border-radius:999px;padding:2px 9px 2px 3px;font:800 16px/1 'Rubik',sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.25);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pill.bump{animation:bump .3s}
 i.bc{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a0,#ffc928 55%,#c98a00);font-style:normal;color:#7a4a00;font-size:14px;font-weight:800;box-shadow:inset 0 -2px 0 rgba(122,74,0,.35);flex:none}
 i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:normal;color:var(--gold);font-size:22px;line-height:1;text-shadow:0 2px 0 #c98a00;flex:none}
+.prof{position:relative;display:flex;align-items:center;background:none;padding:0;flex:none;margin-right:16px}
+.prof .pav{position:relative;z-index:2;width:50px;height:50px;border-radius:15px;border:3px solid #ffc928;background:#0b2a6b;overflow:hidden;box-shadow:0 3px 0 #8a5a00,0 6px 10px rgba(0,0,0,.3);flex:none}
+.pav img{width:100%;height:100%;object-fit:cover;display:block}
+.prof .pinfo{margin-left:-10px;padding:5px 22px 6px 16px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;border-left:0;border-radius:0 15px 15px 0;display:flex;flex-direction:column;gap:4px;width:88px;box-shadow:0 3px 0 #8a5a00}
+.prof .pname{font:800 13px/1.1 'Rubik',sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:right}
+.prof .pxp{height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden}.prof .pxp i{display:block;height:100%;width:calc(var(--p,0)*1%);background:linear-gradient(90deg,#ffe066,#ffb300)}
+.plv{position:absolute;right:-17px;top:50%;width:36px;height:36px;margin-top:-18px;display:grid;place-items:center;font:900 13px/1 'Rubik',sans-serif;color:#0b2a6b;padding-top:3px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4.2 8.6 9.5 1.4-6.9 6.7 1.6 9.4L16 23.6l-8.4 4.5 1.6-9.4-6.9-6.7 9.5-1.4z' fill='%23ffc928' stroke='%238a5a00' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));z-index:3}
+#world .tb2{left:auto;right:10px;top:calc(env(safe-area-inset-top,0px) + 128px)}
+.tb2{position:absolute;top:calc(env(safe-area-inset-top,0px) + 70px);left:10px;display:flex;gap:8px;z-index:3;direction:ltr}
+.sqb{position:relative;width:52px;height:52px;border-radius:15px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;box-shadow:0 3px 0 #8a5a00,0 6px 10px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
+.sqb .ic{width:24px;height:24px}.sqb small{font:800 11px/1 'Rubik',sans-serif;color:#fff}
+.sqb em{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff2d55;color:#fff;font:800 12px/20px 'Rubik',sans-serif;font-style:normal;padding:0 5px;border:2px solid #fff}
+.profhead{position:relative;width:110px;margin:-62px auto 8px}.profhead .pav.big{display:block;width:110px;height:110px;border-radius:26px;border:4px solid #ffc928;overflow:hidden;box-shadow:0 5px 0 #8a5a00,0 10px 20px rgba(0,0,0,.3);background:#0b2a6b}
+.profhead .plv{right:-20px;top:auto;bottom:-10px;width:46px;height:46px;font-size:16px}
+.pnamebox{display:flex;gap:8px;align-items:center;margin:4px 0 8px}.pnamebox input{flex:1;min-width:0;height:48px;border-radius:14px;border:3px solid #0b2a6b;padding:0 12px;font:800 18px 'Rubik',sans-serif;color:#0b2a6b;direction:rtl;text-align:right;background:#fff;-webkit-user-select:text;user-select:text}
+.pnamebox .pnsave{width:auto;margin:0;padding:10px 18px;font-size:18px}
+.avgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 8px}.avpick{padding:0;border-radius:12px;overflow:hidden;border:3px solid transparent;aspect-ratio:1;background:#0b2a6b}.avpick.on{border-color:#ffc928;box-shadow:0 0 0 2px #0b2a6b}.avpick img{width:100%;height:100%;object-fit:cover;display:block}
 .lvl{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--teal) calc(var(--p)*1%),rgba(255,255,255,.35) 0);box-shadow:0 3px 0 rgba(0,0,0,.25);flex:none}
 .lvl b{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:18px;border:2px solid #fff}
 .lvl small{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);background:#fff;color:var(--navy);font-size:10px;font-weight:700;border-radius:6px;padding:0 4px;white-space:nowrap}
 .iconbtn{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.94);font-size:22px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(11,42,107,.35);color:var(--navy);font-weight:700;padding:0;flex:none}
 .cityname{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:rgba(255,255,255,.92);color:var(--navy);font-weight:700;font-size:17px;padding:2px 14px;border-radius:12px;z-index:3;box-shadow:0 3px 0 rgba(11,42,107,.3);white-space:nowrap}
-.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2;background:none;padding:0}
+.pin{position:absolute;transform:translate(-50%,-100%);width:30px;height:40px;z-index:2;background:none;padding:0;overflow:visible}
+.pin .mk{display:block;width:30px;height:40px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35));animation:mkb 2.4s ease-in-out infinite;transform-origin:50% 100%}
+.pin .mk svg{width:100%;height:100%;display:block}
+@keyframes mkb{50%{transform:translateY(-3px)}}
+.pin .lab{position:absolute;left:50%;transform:translateX(calc(-50% + var(--dx,0px)));display:flex;flex-direction:column;align-items:center;white-space:nowrap}
+.pin.up .lab{bottom:calc(100% + 2px)}
+.pin.down .lab{top:calc(100% + 4px)}
+.pin.side .lab{left:calc(100% + 2px);top:-2px;transform:none;flex-direction:row;align-items:center;gap:4px;direction:ltr}
+.pin.side .lab .bag{margin-top:0}
+.pin .plate{position:relative;display:flex;align-items:center;gap:7px;background:linear-gradient(180deg,#2a63c9,#0b2a6b);border:3px solid #ffc928;border-radius:16px;padding:3px 14px 3px 3px;box-shadow:0 4px 0 #8a5a00,0 8px 14px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.22);direction:rtl}
+.pin .plate b{font:900 18px/1.1 'Rubik',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);background:none;border:0;padding:0;box-shadow:none}
+.pin .pico{order:-1;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc928 65%,#e09a00);display:grid;place-items:center;border:2px solid #fff;flex:none}
+.pin .pico .ic{width:20px;height:20px}
+.pin .plate .pdone{width:20px;height:20px}
+.pin .pbar{position:absolute;left:12px;right:12px;bottom:-6px;height:6px;border-radius:4px;background:#0b2a6b;border:2px solid #ffc928;overflow:hidden}
+.pin .pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffe066,#ffb300)}
+.pin .lab .bag{position:relative;transform:none;left:auto;top:auto;margin-top:10px;animation:none}
+.pin.lock .plate{background:linear-gradient(180deg,#6b7a96,#3d4a63);border-color:#c9d6ee;box-shadow:0 4px 0 #2a3347,0 8px 14px rgba(0,0,0,.3)}
+.pin.lock .pico{background:radial-gradient(circle at 35% 30%,#fff,#c9d6ee)}
+.pin.lock .mk{animation:none}
 .pin b{background:var(--navy);color:#fff;border:3px solid var(--gold);border-radius:14px;padding:3px 12px;font-size:17px;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 .pin .dot{width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid #fff;box-shadow:0 0 0 4px rgba(255,201,40,.3)}
 .pin b{display:inline-flex;align-items:center;gap:8px}.pin b .pinpct{display:inline-block;font-style:normal;margin:0;background:#ffc928;color:var(--navy);border-radius:9px;padding:0 6px;font-size:14px}
@@ -928,12 +971,11 @@ export class Meta {
 
   // ---------- DOM ----------
   topbar(id, withMap) {
-    return `<div class="topbar">${withMap ? `<button class="iconbtn" data-world aria-label="למפת תאילנד">🗺️</button>` : `<button class="iconbtn" data-pass aria-label="הדרכון שלי">🛂</button>`}
-      <div class="lvl" data-lvl aria-label="רמה"><b>1</b><small>XP</small></div>
-      ${withMap ? `<button class="pcnt goalsbtn" data-goals aria-label="התקדמות בעיר">🎯 <span data-pct>0%</span><em></em></button>` : ''}
+    return `<div class="topbar"><button class="prof" data-lvl aria-label="הפרופיל שלי"><span class="pav"><img data-pav src="assets/av_hero.webp" alt=""></span><span class="pinfo"><span class="pname" data-pname></span><span class="pxp"><i></i></span></span><b class="plv">1</b></button>
       <span class="sp"></span>
       <div class="pill" data-stars>${STAR}<span>0</span></div>
-      <div class="pill" data-wallet>${COIN}<span>0</span></div></div>`;
+      <div class="pill" data-wallet>${COIN}<span>0</span></div></div>
+      <div class="tb2">${withMap ? `<button class="sqb" data-world aria-label="למפת תאילנד"><i class="ic ic-map"></i><small>מפה</small></button><button class="sqb goalsbtn" data-goals aria-label="המשימות בעיר"><i class="ic ic-target"></i><small data-pct>0%</small><em></em></button>` : `<button class="sqb" data-pass aria-label="הדרכון שלי"><i class="ic ic-passport"></i><small>דרכון</small></button>`}</div>`;
   }
   build() {
     const stage = $('stage');
@@ -988,9 +1030,12 @@ export class Meta {
   }
   setBars() {
     const m = this.save.meta;
-    for (const e of document.querySelectorAll('[data-wallet] span')) e.textContent = fmt(this.save.wallet);
+    // very large sums are shortened in the top bar (50.2M) so the bar never overflows; sheets still show the full number
+    for (const e of document.querySelectorAll('[data-wallet] span')) { const w = this.save.wallet; e.textContent = w >= 1e7 ? (Math.floor(w / 1e5) / 10).toLocaleString('en-US') + 'M' : fmt(w); }
     for (const e of document.querySelectorAll('[data-stars] span')) e.textContent = fmt(m.stars);
     for (const e of document.querySelectorAll('[data-lvl]')) { e.querySelector('b').textContent = m.lvl; e.style.setProperty('--p', Math.floor((m.xp / xpFor(m.lvl)) * 100)); }
+    for (const e of document.querySelectorAll('[data-pname]')) e.textContent = m.pname || 'המטייל';
+    for (const e of document.querySelectorAll('[data-pav]')) { const src = `assets/${AVATARS[m.avatar] ? m.avatar : 'av_hero'}.webp`; if (!e.src.endsWith(src)) e.src = src; }
   }
   bump(sel) { for (const e of document.querySelectorAll(sel)) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
   // a pointing label over a business is never cut by the screen edge: it slides back in, its red box always around the whole sentence
@@ -1024,7 +1069,7 @@ export class Meta {
       { key: 'intro', on: true, steps: [
         { t: 'שלום, אני הסוכן של SIAM TOURS 👋', x: 'המזוודות שלך הלכו לאיבוד, אבל אל דאגה: ביחד נבנה לך חופשת חלומות בתאילנד. בוא נעשה סיור קצר.' },
         { el: () => q('[data-wallet]'), t: 'הכסף שלך', x: 'כאן רואים כמה באט יש לך. כל נסיעה ממלאת את הארנק.' },
-        { el: () => q('[data-lvl]'), t: 'הרמה שלך', x: 'כל נסיעה וכל עסק שאתה בונה מעלים אותך ברמה. ברמות גבוהות נפתחים יעדים חדשים בתאילנד.' },
+        { el: () => q('[data-lvl]'), t: 'הכרטיס שלך', x: 'השם, התמונה והרמה שלך. כל נסיעה וכל עסק מעלים אותך ברמה, וברמות גבוהות נפתחים יעדים חדשים. לחיצה כאן משנה את השם.' },
         { el: () => q('.biz[data-k="shake"]') || q('.biz'), t: 'עסקים למכירה', x: 'עם הכסף מהנסיעות קונים עסקים. כל עסק מרוויח לך כסף גם כשאתה לא משחק, ואפשר לשדרג אותו עד 4 רמות.' },
         { el: () => $('rideBtn'), t: 'נסיעה בכביש', x: `כאן יוצאים לנסיעה ב${veh}: מחליקים ימינה ושמאלה, אוספים מטבעות ונזהרים מהמכשולים.` },
         { el: () => (seaOn ? $('seaBtn') : null), t: 'או שייט על המים', x: 'מעדיף מים? בכל יעד יש גם מסלול שייט, עם כלי שייט ומכשולים משלו. בוחרים מה שבא לך.' },
@@ -1128,10 +1173,11 @@ export class Meta {
       const open = m.reveal.includes(c.id), nextLocked = !open && i > 0 && m.reveal.includes(CITIES[i - 1].id);
       if (!open && !nextLocked) return;
       const pend = open ? this.cityPending(c) : 0;
-      html += `<button class="pin${open ? '' : ' lock'}" data-c="${c.id}" style="left:${c.pin[0] * 100}%;top:${c.pin[1] * 100}%">
-        <b>${open ? '' : '🔒 '}${c.name}${open ? `<i class="pinpct">${this.pct(c) >= 100 ? '🏅' : this.pct(c) + '%'}</i>` : ''}</b><span class="dot"></span></button>`;
-      const ag = open && this.hasAgent(c);
-      if (pend > 0) html += `<button class="bag${ag ? ' agent' : ''}" data-bag="${c.id}" style="left:${c.pin[0] * 100}%;top:calc(${c.pin[1] * 100}% ${c.pin[1] < 0.25 ? '+ 60' : '- 52'}px)">${ag ? this.agentFace('fa') : ''}${COIN}${fmt(pend)}</button>`;
+      const ag = open && this.hasAgent(c), L = PIN_LAB[c.id] || { up: 1, dx: 0 }, pc = open ? this.pct(c) : 0;
+      const money = pend > 0 ? `<span class="bag${ag ? ' agent' : ''}" data-bag="${c.id}" role="button">${ag ? this.agentFace('fa') : ''}${COIN}${fmt(pend)}</span>` : '';
+      html += `<button class="pin${open ? '' : ' lock'}${L.side ? ' side' : L.up ? ' up' : ' down'}" data-c="${c.id}" style="left:${c.pin[0] * 100}%;top:${c.pin[1] * 100}%">
+        <span class="mk">${open ? PIN_SVG : PIN_LOCK}</span>
+        <span class="lab" style="--dx:${L.dx}px"><span class="plate"><span class="pico"><i class="ic ic-${open ? PIN_IC[c.id] || 'temple' : 'lock'}"></i></span><b>${c.name}</b>${open && pc >= 100 ? '<i class="ic ic-medal pdone"></i>' : ''}${open && pc < 100 ? `<span class="pbar"><i style="width:${pc}%"></i></span>` : ''}</span>${money}</span></button>`;
     });
     $('pins').innerHTML = html;
     this.panWorld(0, 0);
@@ -1435,8 +1481,8 @@ export class Meta {
       // a built place stands with the centre of its base on the centre of its circle, and its base about fills the circle
       const an = c.sprites && (b.bld || b.lv) ? BIZ_ANCH[b.bld ? 'bld' : `${c.id}_${k}${b.lv}`] : null;
       if (an) {
-        const sp = c.spots[k], depth = 1.04 - 0.12 * Math.max(0, Math.min(1, (sp[1] - 0.26) / 0.55));
-        const tw = (b.bld ? 30 : [30, 31.5, 33, 34.5][b.lv - 1]) * (b.bld ? 1 : BIZ_SIZE[k] || 1) * depth;
+        const sp = c.spots[k], depth = 1.02 - 0.05 * Math.max(0, Math.min(1, (sp[1] - 0.26) / 0.55)); // a touch smaller toward the front
+        const tw = (b.bld ? 30 : [30, 31.5, 33, 34.5][b.lv - 1]) * (b.bld ? 1 : (BIZ_SIZE[k] || [1, 1, 1, 1])[b.lv - 1]) * depth;
         e.style.width = Math.min(tw / an[2], tw * 1.25).toFixed(1) + '%';
         e.style.transform = `translate(${(-an[0] * 100).toFixed(1)}%,${(-an[1] * 100).toFixed(1)}%)`;
       } else {
@@ -1587,7 +1633,11 @@ export class Meta {
   openLevel() {
     const m = this.save.meta, nx = CITIES.find((c) => c.level > m.lvl);
     let tm = false; try { tm = localStorage.getItem('tl_test') === '1'; } catch (e) {}
-    this.openSheet(`<div class="em" id="lEm">🏅</div><h3>רמה ${m.lvl}</h3>
+    const avs = Object.keys(AVATARS);
+    this.openSheet(`<div class="profhead"><span class="pav big"><img src="assets/${AVATARS[m.avatar] ? m.avatar : 'av_hero'}.webp" alt=""></span><b class="plv" id="lEm">${m.lvl}</b></div>
+      <div class="pnamebox"><input id="pName" maxlength="14" value="${(m.pname || 'המטייל').replace(/"/g, '')}" aria-label="השם שלך"><button class="big pnsave" id="pSave">שמור</button></div>
+      ${avs.length > 1 ? `<div class="avgrid">${avs.map((k) => `<button class="avpick${k === (m.avatar || 'av_hero') ? ' on' : ''}" data-av="${k}"><img src="assets/${k}.webp" alt="${AVATARS[k]}"></button>`).join('')}</div>` : ''}
+      <h3>רמה ${m.lvl}</h3>
       <div class="bar"><i style="width:${(m.xp / xpFor(m.lvl)) * 100}%"></i></div><p class="small">${fmt(m.xp)} / ${fmt(xpFor(m.lvl))} XP</p>
       <p class="line">מקבלים XP מנסיעות, מבנייה ומשימות</p>
       ${nx ? `<p class="small">${nx.name} נפתחת ברמה ${nx.level}</p>` : ''}
@@ -1603,6 +1653,8 @@ export class Meta {
       <button class="alt" id="lNew" style="border-color:#d43a5a;color:#d43a5a;box-shadow:0 4px 0 #d43a5a">משחק חדש מההתחלה</button>
       <button class="alt" id="lOk">סגור</button>`, () => {
       $('lOk').onclick = () => this.closeSheet();
+      $('pSave').onclick = () => { const v = $('pName').value.trim().slice(0, 14); m.pname = v || 'המטייל'; this.persist(); this.setBars(); this.sound.click(); this.toast('השם נשמר'); };
+      for (const b of document.querySelectorAll('.avpick')) b.onclick = () => { m.avatar = b.dataset.av; this.persist(); this.setBars(); this.sound.click(); this.openLevel(); };
       // test mode is hidden from players: five taps on the medal show or hide the test buttons (remembered on this device)
       let taps = 0; $('lEm').onclick = () => { if (++taps < 5) return; taps = 0; const on = $('lTest').style.display === 'none'; $('lTest').style.display = on ? 'contents' : 'none'; try { localStorage.setItem('tl_test', on ? '1' : '0'); } catch (e) {} this.toast(on ? '🧪 מצב בדיקה פעיל' : 'מצב בדיקה כבוי', 1400); };
       $('lStats').onclick = () => {

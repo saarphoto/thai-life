@@ -2,8 +2,8 @@
 // and a few floating motes that suit the place (petals, sparkles, fireflies). Drawn only while a map screen is open.
 const THEME = {
   world: { motes: 'spark', tint: '255,240,190' },
-  bkk: { motes: 'spark', tint: '255,214,120' }, cnx: { motes: 'petal', tint: '255,170,200' }, hkt: { motes: 'spark', tint: '255,255,255' },
-  usm: { motes: 'leaf', tint: '140,220,120' }, kpg: { motes: 'firefly', tint: '255,236,140' }, pty: { motes: 'spark', tint: '255,220,160' },
+  bkk: { motes: 'spark', tint: '255,214,120' }, cnx: { motes: 'spark', tint: '255,230,170' }, hkt: { motes: 'spark', tint: '255,255,255' },
+  usm: { motes: 'spark', tint: '255,240,200' }, kpg: { motes: 'firefly', tint: '255,236,140' }, pty: { motes: 'spark', tint: '255,220,160' },
 };
 export class MapFx {
   constructor(host, kind) {
