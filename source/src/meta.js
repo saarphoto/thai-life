@@ -230,6 +230,38 @@ const RIDERS = [
   { id: 'vip', icon: '😎', name: 'נוסע VIP', goal: 'לאסוף 50 מטבעות ברצף בלי להתנגש', did: () => 'אספת 50 מטבעות ברצף בלי להתנגש', tip: 7000, met: (g) => (g.maxChain || 0) >= 50, pay: () => 1 },
   { id: 'honey', icon: '💑', name: 'הזוג בירח הדבש', sx: 'p', rain: true, goal: (c) => (c && c.id === 'bkk' ? 'נסיעה רומנטית בגשם, עד סוף הרחוב בלי אף התנגשות' : 'להגיע לסוף הרחוב בלי אף התנגשות'), did: (g) => (g.rain ? 'עברת את כל הגשם בלי אף התנגשות' : 'הגעת לסוף הרחוב בלי אף התנגשות'), tip: 8000, met: (g) => g.won && g.hitsTaken === 0, pay: () => 1 },
 ];
+// the road routes that are not streets: the same passengers in beach words (Koh Samui) and jungle words (Chiang Mai)
+const BEACH_RIDERS = {
+  pack: { name: 'התרמילאי שממהר לשקיעה', goal: 'להגיע לסוף החוף', did: () => 'הבאת אותו בזמן עד סוף החוף' },
+  aunt: { goal: 'לאסוף על החול לפחות 5 מטבעות זהב גדולים', did: (g) => `אספת על החול ${g.bigCoins} מטבעות זהב גדולים · 250 ฿ על כל אחד` },
+  shake: { goal: 'לשתות את שני שייקי הקוקוס שבדרך', did: () => 'שתית את שני שייקי הקוקוס שבדרך' },
+  heavy: { goal: 'לאסוף את שני הלבבות שעל החוף', did: () => 'אספת את שני הלבבות שעל החוף' },
+  acct: { goal: 'לאסוף 400 מטבעות בנסיעה אחת על החוף', did: (g) => `אספת ${fmt(g.coinsCollected)} מטבעות בנסיעה אחת על החוף` },
+  scared: { goal: 'להגיע לסוף החוף בלי לשתות אף שייק', did: () => 'הגעת לסוף החוף בלי לשתות אף שייק' },
+  shanti: { goal: 'להגיע לסוף החוף בלי לאסוף אף מטבע זהב גדול', did: () => 'הגעת לסוף החוף בלי לאסוף אף מטבע זהב גדול' },
+  yoga: { goal: 'להגיע לסוף החוף עם שלושה לבבות מלאים', did: () => 'הגעת לסוף החוף עם שלושה לבבות מלאים' },
+  comp: { goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת על החוף`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת על החוף` },
+  gold: { goal: 'לאסוף את כל מטבעות הזהב הגדולים שעל החוף', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שעל החוף` },
+  acro: { goal: 'לקפוץ מ־10 רמפות על החול בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות על החול בנסיעה אחת` },
+  vip: { goal: 'לאסוף 50 מטבעות ברצף בלי להיתקל באף אחד על החוף', did: () => 'אספת 50 מטבעות ברצף בלי להיתקל באף אחד' },
+  honey: { goal: 'נסיעה רומנטית לאורך החוף, עד הסוף בלי אף התנגשות', did: () => 'נסעתם לאורך כל החוף בלי אף התנגשות' },
+};
+const JUNGLE_RIDERS = {
+  pack: { name: 'התרמילאי שממהר לחניון', goal: 'להגיע לסוף שביל הג׳ונגל', did: () => 'הבאת אותו עד סוף שביל הג׳ונגל' },
+  aunt: { goal: 'לאסוף בג׳ונגל לפחות 5 מטבעות זהב גדולים', did: (g) => `אספת בג׳ונגל ${g.bigCoins} מטבעות זהב גדולים · 250 ฿ על כל אחד` },
+  shake: { goal: 'לשתות את שני השייקים שמחכים בשביל', did: () => 'שתית את שני השייקים שחיכו בשביל' },
+  heavy: { goal: 'לאסוף את שני הלבבות שבשביל', did: () => 'אספת את שני הלבבות שבשביל' },
+  acct: { goal: 'לאסוף 400 מטבעות בנסיעה אחת בג׳ונגל', did: (g) => `אספת ${fmt(g.coinsCollected)} מטבעות בנסיעה אחת בג׳ונגל` },
+  scared: { name: 'התייר שמפחד מהג׳ונגל', goal: 'לעבור את כל הג׳ונגל בלי לשתות אף שייק', did: () => 'עברת את כל הג׳ונגל בלי לשתות אף שייק' },
+  shanti: { goal: 'לעבור את כל הג׳ונגל בלי לאסוף אף מטבע זהב גדול', did: () => 'עברת את כל הג׳ונגל בלי לאסוף אף מטבע זהב גדול' },
+  yoga: { goal: 'לעבור את כל הג׳ונגל עם שלושה לבבות מלאים', did: () => 'עברת את כל הג׳ונגל עם שלושה לבבות מלאים' },
+  comp: { goal: (c) => `להרוויח לפחות ${fmt(35000 * c.f)} ฿ בנסיעה אחת בג׳ונגל`, did: (g) => `הרווחת ${fmt(g.earnings)} ฿ בנסיעה אחת בג׳ונגל` },
+  gold: { goal: 'לאסוף את כל מטבעות הזהב הגדולים שבג׳ונגל', did: (g) => `אספת את כל ${g.bigCoins} מטבעות הזהב הגדולים שבג׳ונגל` },
+  acro: { goal: 'לקפוץ מ־10 רמפות בשביל בנסיעה אחת', did: (g) => `קפצת מ־${g.rampJumps} רמפות בשביל בנסיעה אחת` },
+  vip: { goal: 'לאסוף 50 מטבעות ברצף בלי להיתקל בשום דבר בג׳ונגל', did: () => 'אספת 50 מטבעות ברצף בלי להיתקל בשום דבר' },
+  honey: { goal: 'נסיעה רומנטית בג׳ונגל, עד הסוף בלי אף התנגשות', did: () => 'עברתם את כל הג׳ונגל בלי אף התנגשות' },
+};
+const TRAIL_RIDERS = { usm: BEACH_RIDERS, cnx: JUNGLE_RIDERS };
 // every city also has a water route; businesses, riders and money are shared with the street
 export const SEA = {
   bkk: { name: 'תעלות בנגקוק', btn: '🛶 שייט בתעלות בנגקוק', veh: '🛶' },
@@ -484,8 +516,31 @@ i.st{display:inline-grid;place-items:center;width:24px;height:24px;font-style:no
 @keyframes capin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 #story .st-dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}#story .st-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}#story .st-dots i.on{background:var(--gold);width:22px;border-radius:5px}
 #story .st-go{margin:6px 0 0}
-.coach{display:none;width:max-content;max-width:90%;margin:0 auto 6px;background:#ff2d55;color:#fff;font-weight:700;font-size:15px;padding:5px 12px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:bob2 .9s ease-in-out infinite;white-space:nowrap;pointer-events:none}
+.coach{display:none;width:max-content;max-width:none;margin:0 auto 6px;background:#ff2d55;color:#fff;font-weight:700;font-size:15px;padding:5px 12px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:bob2 .9s ease-in-out infinite;white-space:nowrap;pointer-events:none}
 .biz .coach{display:block;position:absolute;bottom:100%;left:50%;margin:0 0 4px;transform:translateX(-50%);animation:none;z-index:3}
+/* guided tour: the screen dims, the part being explained is lit up in a gold frame, and the SIAM TOURS agent explains it */
+#tour{position:absolute;inset:0;z-index:40;direction:rtl}
+#tour .th{position:absolute;border-radius:18px;border:3px solid #ffd23f;box-shadow:0 0 0 2000px rgba(6,16,44,.74),0 0 22px 4px rgba(255,210,63,.75);transition:all .35s cubic-bezier(.3,1.2,.4,1);pointer-events:none;animation:thp 1.3s ease-in-out infinite}
+#tour .th.none{left:50%!important;top:45%!important;width:0!important;height:0!important;border-width:0;box-shadow:0 0 0 2000px rgba(6,16,44,.8)}
+@keyframes thp{50%{box-shadow:0 0 0 2000px rgba(6,16,44,.74),0 0 34px 10px rgba(255,210,63,.95)}}
+#tour .tc{position:absolute;left:50%;width:min(330px,88%);transform:translateX(-50%);background:#fffaf0;border:3px solid #ffd23f;border-radius:22px;padding:14px 16px 12px;box-shadow:0 8px 0 rgba(11,42,107,.45),0 14px 30px rgba(0,0,0,.35);transition:top .35s cubic-bezier(.3,1.2,.4,1);animation:tcin .35s ease-out}
+@keyframes tcin{from{opacity:0;transform:translate(-50%,10px) scale(.94)}to{opacity:1;transform:translate(-50%,0)}}
+#tour .tc .ar{position:absolute;width:18px;height:18px;background:#fffaf0;border:3px solid #ffd23f;transform:rotate(45deg)}
+#tour .tc.up .ar{top:-12px;border-right:0;border-bottom:0}
+#tour .tc.down .ar{bottom:-12px;border-left:0;border-top:0}
+#tour .tc.mid .ar{display:none}
+#tour .hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#tour .av{width:54px;height:54px;border-radius:50%;border:3px solid #ffd23f;object-fit:cover;flex:none;background:#0b2a6b}
+#tour .tc.mid .av{width:78px;height:78px}
+#tour .hd b{display:block;font-size:20px;line-height:1.15;color:#0b2a6b}
+#tour .hd small{display:block;font-size:12px;color:#7a86a0;font-weight:700;margin-top:2px}
+#tour p{margin:0 0 10px;font-size:16px;line-height:1.4;color:#24324f;font-weight:600}
+#tour .rw{display:flex;align-items:center;gap:8px}
+#tour .nx{flex:none;background:linear-gradient(180deg,#ffe066,#ffc928);color:#0b2a6b;font-weight:800;font-size:17px;border-radius:14px;padding:9px 18px;box-shadow:0 4px 0 #c98d00}
+#tour .dots{flex:1;display:flex;justify-content:center;gap:5px}
+#tour .dots i{width:7px;height:7px;border-radius:50%;background:rgba(11,42,107,.2)}
+#tour .dots i.on{background:#0b2a6b;width:18px;border-radius:4px}
+#tour .sk{flex:none;background:none;color:#7a86a0;font-weight:700;font-size:15px;padding:8px 6px;text-decoration:underline}
 #cityScr[data-ob="0"] #coachRide{display:block}
 #cityScr[data-ob="0"] #riderBox{display:none}
 /* the level circle stays visible from the start: it opens the menu (story, test mode, new game) */
@@ -682,7 +737,11 @@ export class Meta {
     m.wx = (pool.find((w) => (t -= w.w) < 0) || pool[0]).id;
   }
   rgoal(r, c) { return typeof r.goal === 'function' ? r.goal(c) : r.goal; }
-  rv(r) { return this.onWater() && SEA_RIDERS[r.id] ? { ...r, ...SEA_RIDERS[r.id] } : r; } // the rider in sailing words on a water route
+  // the rider in the route's own words: sailing on the water, beach on the Samui sand track, jungle on the Chiang Mai trail
+  rv(r) {
+    if (this.onWater()) return SEA_RIDERS[r.id] ? { ...r, ...SEA_RIDERS[r.id] } : r;
+    const t = TRAIL_RIDERS[this.city().id]; return t && t[r.id] ? { ...r, ...t[r.id] } : r;
+  }
   rider() { return this.rv(RIDERS.find((r) => r.id === this.save.meta.rider) || RIDERS[0]); }
   ridersDone(c) { const cs = this.cs(c.id); return RIDERS.filter((r) => cs.rd[r.id]).length; }
   // before every ride: who is on board, what they want and what they pay, with a way to swap
@@ -850,6 +909,95 @@ export class Meta {
     for (const e of document.querySelectorAll('[data-lvl]')) { e.querySelector('b').textContent = m.lvl; e.style.setProperty('--p', Math.floor((m.xp / xpFor(m.lvl)) * 100)); }
   }
   bump(sel) { for (const e of document.querySelectorAll(sel)) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
+  // a pointing label over a business is never cut by the screen edge: it slides back in, its red box always around the whole sentence
+  fitCoach() {
+    const st = $('stage') && $('stage').getBoundingClientRect(); if (!st) return;
+    for (const c of document.querySelectorAll('#cityItems .coach')) {
+      c.style.marginLeft = '0px'; const r = c.getBoundingClientRect(); if (!r.width) continue;
+      const dx = r.left < st.left + 8 ? st.left + 8 - r.left : r.right > st.right - 8 ? st.right - 8 - r.right : 0;
+      c.style.marginLeft = dx + 'px';
+    }
+  }
+  // ---------- guided tour ----------
+  // what the tour can explain on the city screen; each group runs once, when its part of the screen first appears
+  tourGroups() {
+    const ob = this.obStage(), c = this.city(), seaOn = $('seaBtn') && $('seaBtn').style.display !== 'none';
+    const q = (sel) => document.querySelector('#cityScr ' + sel);
+    const veh = { bkk: 'טוק טוק' }[c.id] || 'רכב';
+    return [
+      { key: 'intro', on: true, steps: [
+        { t: 'שלום, אני הסוכן של SIAM TOURS 👋', x: 'המזוודות שלך הלכו לאיבוד, אבל אל דאגה: ביחד נבנה לך חופשת חלומות בתאילנד. בוא נעשה סיור קצר.' },
+        { el: () => q('[data-wallet]'), t: 'הכסף שלך', x: 'כאן רואים כמה באט יש לך. כל נסיעה ממלאת את הארנק.' },
+        { el: () => q('[data-lvl]'), t: 'הרמה שלך', x: 'כל נסיעה וכל עסק שאתה בונה מעלים אותך ברמה. ברמות גבוהות נפתחים יעדים חדשים בתאילנד.' },
+        { el: () => q('.biz[data-k="shake"]') || q('.biz'), t: 'עסקים למכירה', x: 'עם הכסף מהנסיעות קונים עסקים. כל עסק מרוויח לך כסף גם כשאתה לא משחק, ואפשר לשדרג אותו עד 4 רמות.' },
+        { el: () => $('rideBtn'), t: 'יוצאים לדרך!', x: `כאן מתחילים נסיעה ב${veh}: מחליקים ימינה ושמאלה, אוספים מטבעות ונזהרים מהמכשולים.` },
+      ] },
+      { key: 'rider', on: ob >= 1, steps: [
+        { el: () => $('riderBox'), t: 'בוחרים נוסע', x: 'לכל נוסע יש בקשה משלו, ומי שעומד בה מקבל טיפ גדול. לחיצה כאן מחליפה נוסע.' },
+        { el: () => (seaOn ? $('seaBtn') : null), t: 'מסלול על המים', x: 'בכל יעד יש גם מסלול על המים, עם כלי שייט ומכשולים משלו.' },
+      ] },
+      { key: 'goals', on: ob >= 2, steps: [
+        { el: () => q('[data-goals]'), t: 'המשימות בעיר', x: 'כאן רואים כמה מהעיר כבר השלמת, ואת המשימות שנשארו.' },
+        { el: () => q('[data-stars]'), t: 'כוכבים', x: 'מקבלים כוכבים על נסיעות טובות. בעזרתם מקצרים בנייה ומשלמים על הטיסה ליעד הבא.' },
+        { el: () => q('[data-world]'), t: 'מפת תאילנד', x: 'כאן עוברים בין היעדים ורואים מה נפתח הלאה.' },
+      ] },
+      { key: 'up', on: ob >= 3, steps: [
+        { el: () => $('upBtn'), t: 'שדרוגי נסיעה', x: 'כאן משדרגים את הנסיעה עצמה: יותר לבבות, מגנטים ארוכים ועוד.' },
+      ] },
+    ];
+  }
+  // called when the city screen is shown: waits until nothing else is on screen, then runs every group not seen yet
+  maybeTour(force) {
+    clearTimeout(this._tourT);
+    let tries = 0;
+    const go = () => {
+      if (this.screen !== 'city' || document.body.dataset.screen !== 'cityScr') return;
+      const st = $('story'), busy = (st && !st.classList.contains('out') && st.offsetParent !== null) || this.sheetOpen() || $('tour') || document.querySelector('#stage .overlay.on:not(#cityScr):not(#world)');
+      if (busy) { if (++tries < 40) this._tourT = setTimeout(go, 700); return; }
+      const seen = this.save.meta.tour || (this.save.meta.tour = {});
+      const groups = this.tourGroups().filter((g) => g.on && (force || !seen[g.key]));
+      if (!groups.length) return;
+      const steps = [].concat(...groups.map((g) => g.steps));
+      this.runTour(steps, () => { for (const g of groups) seen[g.key] = 1; this.persist(); });
+    };
+    this._tourT = setTimeout(go, force ? 50 : 900);
+  }
+  runTour(all, done) {
+    const stage = $('stage'), root = document.createElement('div'); root.id = 'tour';
+    root.innerHTML = '<div class="th none"></div><div class="tc mid"></div>';
+    stage.appendChild(root);
+    const hole = root.querySelector('.th'), card = root.querySelector('.tc');
+    // keep only the steps whose part of the screen is actually there
+    const steps = all.filter((s) => !s.el || (() => { const e = s.el(); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'; })());
+    let i = 0;
+    const end = () => { root.remove(); done && done(); };
+    const draw = () => {
+      const s = steps[i], sr = stage.getBoundingClientRect(), H = sr.height;
+      const e = s.el && s.el();
+      const dots = steps.length > 1 ? steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : '';
+      const last = i === steps.length - 1;
+      card.innerHTML = `<span class="ar"></span><div class="hd"><img class="av" src="assets/agent.webp" alt=""><div><b>${s.t}</b>${steps.length > 1 ? `<small>${i + 1} מתוך ${steps.length}</small>` : ''}</div></div><p>${s.x}</p>
+        <div class="rw"><button class="nx">${last ? 'יאללה, מתחילים!' : 'הבא'}</button><span class="dots">${dots}</span>${last ? '' : '<button class="sk">דלג</button>'}</div>`;
+      card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+      if (!e) { hole.className = 'th none'; card.className = 'tc mid'; card.style.top = ''; card.style.top = Math.round(H * 0.45 - card.offsetHeight / 2) + 'px'; }
+      else {
+        const r = e.getBoundingClientRect(), pad = 6;
+        const x = r.left - sr.left - pad, y = r.top - sr.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+        hole.className = 'th'; Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+        const below = y + h / 2 < H / 2, ch = card.offsetHeight;
+        card.className = 'tc ' + (below ? 'up' : 'down');
+        const top = below ? Math.min(y + h + 16, H - ch - 10) : Math.max(10, y - ch - 16);
+        card.style.top = top + 'px';
+        // the little arrow points at the middle of the lit-up part
+        const cr = card.getBoundingClientRect(), ax = Math.max(18, Math.min(cr.width - 36, x + w / 2 - (cr.left - sr.left) - 9));
+        card.querySelector('.ar').style.left = ax + 'px';
+      }
+      card.querySelector('.nx').onclick = (ev) => { ev.stopPropagation(); this.sound.click(); if (last) end(); else { i++; draw(); } };
+      const sk = card.querySelector('.sk'); if (sk) sk.onclick = (ev) => { ev.stopPropagation(); this.sound.click(); end(); };
+    };
+    if (!steps.length) { end(); return; }
+    draw();
+  }
   toast(t, ms = 1800) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; if (ms > 1800) d.style.animationDuration = ms + 'ms'; $('stage').appendChild(d); setTimeout(() => d.remove(), ms + 100); }
   flyCoins(fromEl) {
     const to = document.querySelector(`#${this.screen === 'world' ? 'world' : 'cityScr'} [data-wallet]`);
@@ -1013,6 +1161,7 @@ export class Meta {
     const cs = this.cs(c.id);
     if (this.hasAgent(c) && !cs.agent) { cs.agent = 1; this.persist(); setTimeout(() => this.agentIntro(c), 500); } // the agent's welcome takes this visit's SIAM TOURS moment
     else this.maybeCta(c);
+    this.maybeTour();
   }
   agentIntro(c) {
     this.sound.stageUp && this.sound.stageUp();
@@ -1035,6 +1184,7 @@ export class Meta {
       pan.style.width = pw + 'px'; pan.style.height = ph + 'px';
       this.px = Math.min(0, Math.max(W - pw, this.px)); this.py = Math.min(0, Math.max(H - ph - BOT(), this.py));
       pan.style.transform = `translate(${this.px}px,${this.py}px)`;
+      this.fitCoach();
     };
     // zoom so that the map point under (cx, cy) stays under the finger
     const zoomAt = (z, cx, cy) => {
@@ -1097,8 +1247,7 @@ export class Meta {
   renderCity() {
     const c = this.city(), cs = this.cs(c.id), ob = this.obStage(), m0 = this.save.meta;
     if ($('cityScr').dataset.ob !== String(ob)) {
-      if (ob === 3 && m0.seenUp !== 1) { m0.seenUp = 1; this.persist(); setTimeout(() => this.toast('⚡ נפתחו שדרוגי נסיעה', 2400), 900); }
-      if (ob === 2 && m0.seenGoals !== 1) { m0.seenGoals = 1; this.persist(); setTimeout(() => this.toast('🎯 יש לך משימות בעיר · לחץ על הכפתור למעלה', 2600), 900); }
+      if (this.screen === 'city' && (ob === 2 || ob === 3)) this.maybeTour(); // a new part of the screen opened: the agent explains it
     }
     $('cityScr').dataset.ob = ob;
     const cur = cs.goal.findIndex((x) => !x);
@@ -1162,7 +1311,7 @@ export class Meta {
         e.style.transform = '';
       }
       if (e.dataset.v === state) continue;
-      e.dataset.v = state; e.innerHTML = inner;
+      e.dataset.v = state; e.innerHTML = inner; if (inner.includes('coach')) requestAnimationFrame(() => this.fitCoach());
       const btn = e.querySelector('[data-col],[data-vip]');
       if (btn) btn.onclick = (ev) => {
         ev.stopPropagation();
@@ -1277,7 +1426,7 @@ export class Meta {
     x.textAlign = 'center'; x.direction = 'rtl';
     x.fillStyle = '#ffc928'; x.font = `800 110px ${F}`; x.fillText('THAI LIFE', W / 2, 180);
     x.fillStyle = '#fff'; x.font = `700 46px ${F}`; x.fillText(`${c.name} · ${c.street}`, W / 2, 260);
-    const HEAD = { gold: '🎫 תפסתי את כרטיס הזהב!', record: '🏆 שיא אישי חדש!', perfect: '✨ נסיעה מושלמת!', finish: '🏁 סיימתי את הרחוב!', ride: '🛺 יצאתי לנסיעה' };
+    const HEAD = { gold: '🎫 תפסתי את כרטיס הזהב!', record: '🏆 שיא אישי חדש!', perfect: '✨ נסיעה מושלמת!', finish: '🏁 סיימתי את המסלול!', ride: '🛺 יצאתי לנסיעה' };
     x.fillStyle = '#ffc928'; x.font = `800 82px ${F}`; x.fillText(HEAD[g.achv] || HEAD.ride, W / 2, 560);
     x.fillStyle = '#fff'; x.font = `800 120px ${F}`; x.fillText(`${fmt(g.earnings)} ฿`, W / 2, 720);
     const stats = [[`${Math.min(100, Math.round((g.dist / g.stageLen) * 100))}%`, 'מסלול'], [`x${g.maxMult || 1}`, 'מכפיל'], [`${g.hitsTaken || 0}`, 'התנגשויות']];
@@ -1307,6 +1456,7 @@ export class Meta {
       <div class="bar"><i style="width:${(m.xp / xpFor(m.lvl)) * 100}%"></i></div><p class="small">${fmt(m.xp)} / ${fmt(xpFor(m.lvl))} XP</p>
       <p class="line">מקבלים XP מנסיעות, מבנייה ומשימות</p>
       ${nx ? `<p class="small">${nx.name} נפתחת ברמה ${nx.level}</p>` : ''}
+      <button class="alt" id="lTour">🧭 סיור במשחק</button>
       <button class="alt" id="lStory">▶ לצפות בסיפור הפתיחה</button>
       <div id="lTest" style="display:${tm ? 'contents' : 'none'}"><button class="alt" id="lStats">📊 נתוני המשחק במכשיר הזה</button><button class="alt" id="lCnx">🧪 מצב בדיקה: סיימתי את בנגקוק</button>
       <button class="alt" id="lHkt">🧪 מצב בדיקה: סיימתי את צ׳אנג מאי</button>
@@ -1330,6 +1480,7 @@ export class Meta {
           <button class="alt" id="sClose">סגור</button>`, () => { $('sClose').onclick = () => this.closeSheet(); });
       };
       $('lStory').onclick = () => { this.closeSheet(); this.welcome(); };
+      $('lTour').onclick = () => { this.closeSheet(); this.maybeTour(true); };
       // testing only (remove before launch): jump to 'Bangkok finished, flown to Chiang Mai'
       $('lCnx').onclick = () => {
         const b = $('lCnx');

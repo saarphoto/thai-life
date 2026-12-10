@@ -551,7 +551,7 @@ export class Game {
       cnxsea: { id: 'waves', title: '🐘 פילים בנהר!', name: 'פילים חוצים את הנהר · עבור ביניהם בלי לגעת ותקבל בונוס' },
       pty: { id: 'fireworks', title: '🎆 פסטיבל הזיקוקים!', name: 'זיקוק שמהבהב על הכביש עומד להתפוצץ. צא מהנתיב שלו' },
       kpg: { id: 'party', title: '🌕 מסיבת ירח מלא!', name: 'חבלי אש חוסמים נתיבים. עבור בלי לגעת ותקבל בונוס' },
-      usm: { id: 'coco', title: '🥥 קוקוסים נופלים!', name: 'צל עגול על הכביש = קוקוס שעומד ליפול. צא מהצל' },
+      usm: { id: 'coco', title: '🥥 קוקוסים נופלים!', name: 'צל עגול על החול = קוקוס שעומד ליפול. צא מהצל' },
     }[this.cityId || 'bkk'];
     this.cityEvent = ev ? { ...ev, from: LEVEL.length * (0.36 + r() * 0.2), len: 560, n: 0, shown: false, done: false, hits0: 0 } : null;
     this.sea = isSea(this.cityId); this.trail = this.sea ? null : this.trailKind || null;
@@ -930,7 +930,7 @@ export class Game {
     this.state = 'finishing'; this.dieT = 1.6;
     this.sound.stageUp(); this.sound.setMusic(false);
     this.ui.hideHint();
-    this.ui.popupScreen('סיום! עברת את רחוב קאו סאן!', '#ffd23f');
+    this.ui.popupScreen(`סיום! עברת את ${LEVEL.name}!`, '#ffd23f');
     const bonus = Math.round((150 + this.hearts * 50) * this.mods.finishMul);
     this.earn(bonus, null);
     this.finishBonus = bonus;
