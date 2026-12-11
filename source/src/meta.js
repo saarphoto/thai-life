@@ -216,9 +216,9 @@ const upMax = (u) => u.cost.length;
 export const xpFor = (l) => Math.round((80 * Math.pow(l, 1.5)) / 10) * 10; // XP to go from level l to l+1
 const RACE_XP = (g, stars) => 50 + Math.floor(Math.min(1, g.dist / g.stageLen) * 100) + stars * 50;
 const BUILD_XP = (cost) => Math.max(10, Math.round(cost / 250));
-const SKIP_STARS = (ms) => Math.max(2, Math.ceil(ms / (6 * MIN))); // 1 star per 6 minutes left (at least 2): finishing a long build is a real decision
-// extra build crews, bought once with stars: the 2nd costs 25, the 3rd 60 (3 at most)
-const CREW_COST = [0, 25, 60];
+const SKIP_STARS = (ms) => Math.max(2, Math.ceil(ms / (4 * MIN))); // 1 star per 4 minutes left (at least 2): finishing a long build is a real decision
+// extra build crews, bought once with stars: the 2nd costs 20, the 3rd 50 (3 at most)
+const CREW_COST = [0, 20, 50];
 
 export const CITIES = [
   { id: 'bkk', name: 'בנגקוק', street: 'רחוב קאו סאן', img: 'assets/city_bkk2.webp', pin: [0.43, 0.33], f: 1, ready: true, level: 1,
@@ -228,15 +228,15 @@ export const CITIES = [
     biz: { shake: { icon: '🍜', names: ['עגלת פאד תאי', 'דוכן פאד תאי', 'מסעדת נודלס', 'ארמון הפאד תאי'] } },
     attr: { icon: '🛕', names: ['סיורי טוק־טוק', 'דוכן סיורים', 'סוכנות טיולים', 'מרכז סיורי פרימיום'] } },
   { id: 'cnx', name: 'צ׳אנג מאי', street: 'שביל הג׳ונגל', img: 'assets/city_cnx2.webp', pin: [0.27, 0.155], f: 1.7, level: 6, ready: true, veh: '🚙',
-    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 180000, stars: 18 }, biz: { shake: { icon: '☕', names: ['עגלת קפה', 'בית קפה קטן', 'קפה הרים', 'רשת קפה'] }, massage: { icon: '🛵', names: ['קטנוע אחד', 'השכרת קטנועים', 'מוסך קטנועים', 'ממלכת הקטנועים'] }, stay: { icon: '⛺', names: ['אוהל פשוט', 'אוהלי גלמפינג', 'מחנה בתי עץ', 'כיפות בשמיים'] } }, attr: { icon: '🐘', names: ['פינת האכלה לפילים', 'מקלט פילים', 'שמורת הנהר', 'עמק הפילים המוזהב'] } },
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 180000, stars: 14 }, biz: { shake: { icon: '☕', names: ['עגלת קפה', 'בית קפה קטן', 'קפה הרים', 'רשת קפה'] }, massage: { icon: '🛵', names: ['קטנוע אחד', 'השכרת קטנועים', 'מוסך קטנועים', 'ממלכת הקטנועים'] }, stay: { icon: '⛺', names: ['אוהל פשוט', 'אוהלי גלמפינג', 'מחנה בתי עץ', 'כיפות בשמיים'] } }, attr: { icon: '🐘', names: ['פינת האכלה לפילים', 'מקלט פילים', 'שמורת הנהר', 'עמק הפילים המוזהב'] } },
   { id: 'hkt', name: 'פוקט', street: 'רחוב בנגלה', img: 'assets/city_hkt.webp', pin: [0.17, 0.615], f: 2.9, level: 13, ready: true, veh: '🚐',
-    spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 1600000, stars: 38 }, biz: { shake: { icon: '🥞', names: ['עגלת רוטי', 'דוכן רוטי', 'קפה רוטי על החוף', 'ארמון הרוטי'] }, massage: { icon: '🚤', names: ['סירת זנב ארוך', 'סירות טיולים', 'מרינת סירות מהירות', 'נמל הקטמרנים המלכותי'] }, stay: { icon: '🏖️', names: ['גסטהאוס על החוף', 'מלון חוף', 'וילות על הצוק', 'ריזורט גן עדן'] } }, attr: { icon: '🧗', names: ['אומגה קטנה', 'פארק אומגות', 'טיסה בג׳ונגל', 'הרפתקת השמיים המוזהבת'] } },
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 1600000, stars: 28 }, biz: { shake: { icon: '🥞', names: ['עגלת רוטי', 'דוכן רוטי', 'קפה רוטי על החוף', 'ארמון הרוטי'] }, massage: { icon: '🚤', names: ['סירת זנב ארוך', 'סירות טיולים', 'מרינת סירות מהירות', 'נמל הקטמרנים המלכותי'] }, stay: { icon: '🏖️', names: ['גסטהאוס על החוף', 'מלון חוף', 'וילות על הצוק', 'ריזורט גן עדן'] } }, attr: { icon: '🧗', names: ['אומגה קטנה', 'פארק אומגות', 'טיסה בג׳ונגל', 'הרפתקת השמיים המוזהבת'] } },
   { id: 'usm', name: 'קוסמוי', street: 'חוף למאי', img: 'assets/city_usm.webp', pin: [0.81, 0.715], f: 4.9, level: 20, ready: true, veh: '🏍️',
-    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 6000000, stars: 55 }, biz: { shake: { icon: '🥥', names: ['ערימת קוקוסים', 'דוכן קוקוסים', 'בר קוקוסים', 'חוות קוקוסים'] }, massage: { icon: '🌅', names: ['כיסא נוח', 'בר שקיעה', 'מרפסת שקיעה', 'מועדון שקיעה'] }, stay: { icon: '🛖', names: ['בונגלו פשוט', 'בונגלו על החוף', 'ריזורט בונגלו', 'וילות על המים'] } }, attr: { icon: '🚙', names: ['ג׳יפ אחד', 'סיורי ג׳יפים', 'ספארי ג׳יפים', 'צי ספארי בג׳ונגל'] } },
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 6000000, stars: 40 }, biz: { shake: { icon: '🥥', names: ['ערימת קוקוסים', 'דוכן קוקוסים', 'בר קוקוסים', 'חוות קוקוסים'] }, massage: { icon: '🌅', names: ['כיסא נוח', 'בר שקיעה', 'מרפסת שקיעה', 'מועדון שקיעה'] }, stay: { icon: '🛖', names: ['בונגלו פשוט', 'בונגלו על החוף', 'ריזורט בונגלו', 'וילות על המים'] } }, attr: { icon: '🚙', names: ['ג׳יפ אחד', 'סיורי ג׳יפים', 'ספארי ג׳יפים', 'צי ספארי בג׳ונגל'] } },
   { id: 'kpg', name: 'קופנגן', street: 'רחוב האד רין', img: 'assets/city_kpg.webp', pin: [0.76, 0.6], f: 8.4, level: 26, ready: true, veh: '🛵',
-    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'מעבורת', icon: '⛴️', baht: 14000000, stars: 70 }, biz: { shake: { icon: '🥤', names: ['עגלת שייקים', 'דוכן שייקים', 'בר שייקים', 'רשת שייקים'] }, massage: { icon: '🧘', names: ['מזרן יוגה', 'סטודיו יוגה', 'מרכז יוגה', 'ריטריט יוגה'] }, stay: { icon: '🌴', names: ['ערסל בג׳ונגל', 'בונגלו בג׳ונגל', 'ריזורט בג׳ונגל', 'ריזורט על הצוק'] } }, attr: { icon: '🌕', names: ['דוכן משקאות על החוף', 'בר חוף', 'בר מסיבות', 'מסיבת ירח מלא'] } },
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.7], stay: [0.22, 0.26], attr: [0.71, 0.47] }, sprites: true, travel: { kind: 'מעבורת', icon: '⛴️', baht: 14000000, stars: 52 }, biz: { shake: { icon: '🥤', names: ['עגלת שייקים', 'דוכן שייקים', 'בר שייקים', 'רשת שייקים'] }, massage: { icon: '🧘', names: ['מזרן יוגה', 'סטודיו יוגה', 'מרכז יוגה', 'ריטריט יוגה'] }, stay: { icon: '🌴', names: ['ערסל בג׳ונגל', 'בונגלו בג׳ונגל', 'ריזורט בג׳ונגל', 'ריזורט על הצוק'] } }, attr: { icon: '🌕', names: ['דוכן משקאות על החוף', 'בר חוף', 'בר מסיבות', 'מסיבת ירח מלא'] } },
   { id: 'pty', name: 'פאטיה', street: 'רחוב ווקינג סטריט', img: 'assets/city_pty.webp', pin: [0.77, 0.47], f: 14, level: 32, ready: true, veh: '🏎️',
-    spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 30000000, stars: 90 }, biz: { shake: { icon: '🏮', names: ['דוכן בשוק', 'שורת דוכנים', 'שוק אוכל', 'שוק לילה ענק'] }, massage: { icon: '🌊', names: ['אופנוע ים אחד', 'השכרת אופנועי ים', 'מרכז ספורט ימי', 'מועדון ספורט ימי'] }, stay: { icon: '🏙️', names: ['חדר מעל בר', 'מלון חוף', 'מגדל מלון', 'מגדל יוקרה על המפרץ'] } }, attr: { icon: '🥊', names: ['זירת אימון', 'מכון מואי תאי', 'זירת קרבות', 'אצטדיון מואי תאי'] } },
+    spots: { shake: [0.27, 0.81], massage: [0.71, 0.47], stay: [0.22, 0.26], attr: [0.71, 0.7] }, sprites: true, travel: { kind: 'טיסה', icon: '✈️', baht: 30000000, stars: 65 }, biz: { shake: { icon: '🏮', names: ['דוכן בשוק', 'שורת דוכנים', 'שוק אוכל', 'שוק לילה ענק'] }, massage: { icon: '🌊', names: ['אופנוע ים אחד', 'השכרת אופנועי ים', 'מרכז ספורט ימי', 'מועדון ספורט ימי'] }, stay: { icon: '🏙️', names: ['חדר מעל בר', 'מלון חוף', 'מגדל מלון', 'מגדל יוקרה על המפרץ'] } }, attr: { icon: '🥊', names: ['זירת אימון', 'מכון מואי תאי', 'זירת קרבות', 'אצטדיון מואי תאי'] } },
 ];
 
 // passengers, easiest first: the player picks one before each ride; pleasing each once in a city is a city goal
@@ -341,10 +341,15 @@ const CTA = {
 // goals on the city path: each pays XP and stars once
 const GOALS = [
   { icon: '🛺', ic: 'flag', txt: (c) => `לסיים את ${c.street}`, done: (c) => `סיימת את ${c.street} עד הסוף!`, xp: 150, stars: 3 },
-  { icon: '🏪', ic: 'shop', txt: () => 'לפתוח את כל ארבעת העסקים', done: (c) => `פתחת את כל ארבעת העסקים ב${c.name}!`, xp: 400, stars: 6 },
-  { icon: '🎫', ic: 'ticket', txt: () => 'לתפוס את כרטיס הזהב', done: () => 'תפסת את כרטיס הזהב!', xp: 250, stars: 5 },
-  { icon: '🧑‍🤝‍🧑', ic: 'person', txt: () => `לרצות את כל ${RIDERS.length} הנוסעים`, done: (c) => `כל ${RIDERS.length} הנוסעים ב${c.name} מרוצים!`, xp: 600, stars: 10 },
+  { icon: '🏪', ic: 'shop', txt: () => 'לפתוח את כל ארבעת העסקים', done: (c) => `פתחת את כל ארבעת העסקים ב${c.name}!`, xp: 400, stars: 5 },
+  { icon: '🎫', ic: 'ticket', txt: () => 'לתפוס את כרטיס הזהב', done: () => 'תפסת את כרטיס הזהב!', xp: 250, stars: 4 },
+  { icon: '🧑‍🤝‍🧑', ic: 'person', txt: () => `לרצות את כל ${RIDERS.length} הנוסעים`, done: (c) => `כל ${RIDERS.length} הנוסעים ב${c.name} מרוצים!`, xp: 600, stars: 8 },
+  // the water route is its own goal: finishing the canals is not finishing the street
+  { icon: '🛶', ic: 'boat', txt: (c) => `לסיים את ${SEA[c.id] ? SEA[c.id].name : 'מסלול המים'}`, done: (c) => `סיימת את ${SEA[c.id] ? SEA[c.id].name : 'מסלול המים'} עד הסוף!`, xp: 150, stars: 3 },
 ];
+// the order the goals are shown and chased in: street, water, businesses, golden ticket, all passengers
+const GOAL_ORDER = [0, 4, 1, 2, 3];
+const nextGoal = (cs) => { const i = GOAL_ORDER.find((k) => !cs.goal[k]); return i === undefined ? -1 : i; };
 
 const CSS = `
 .overlay.screen{padding:0;background:#0b2a6b;align-items:stretch;justify-content:stretch}
@@ -800,7 +805,7 @@ export class Meta {
   openProgress(c = this.city()) {
     const p = this.parts(c), v = this.pct(c), cs = this.cs(c.id);
     const row = (icon, name, x) => `<div class="ppart"><span>${icon} ${name}</span><div class="bar"><i style="width:${(x[0] / x[1]) * 100}%"></i></div><b>${x[0]}/${x[1]}</b></div>`;
-    const goals = GOALS.map((g, i) => `<div class="req"><span>${cs.goal[i] ? '✅' : g.icon} ${g.txt(c)}</span><b class="${cs.goal[i] ? 'ok' : ''}">${cs.goal[i] ? 'הושלם' : i === 3 ? `${this.ridersDone(c)}/${RIDERS.length}` : `+${g.stars} ${STAR} · ${g.xp} XP`}</b></div>`).join('');
+    const goals = GOAL_ORDER.map((i) => [GOALS[i], i]).map(([g, i]) => `<div class="req"><span>${cs.goal[i] ? '✅' : g.icon} ${g.txt(c)}</span><b class="${cs.goal[i] ? 'ok' : ''}">${cs.goal[i] ? 'הושלם' : i === 3 ? `${this.ridersDone(c)}/${RIDERS.length}` : `+${g.stars} ${STAR} · ${g.xp} XP`}</b></div>`).join('');
     this.openSheet(`<div class="pp"><h3>${c.name} · ${v}%</h3><div class="ring" style="--p:${v}"><b>${v}%</b></div>
       <div class="pparts">${row('🏪', 'רמות עסקים', p.biz)}${row('😊', 'נוסעים מרוצים', p.rd)}${row('🎯', 'משימות העיר', p.goal)}</div>
       ${goals}
@@ -814,12 +819,12 @@ export class Meta {
   checkFull(c) {
     const cs = this.cs(c.id);
     if (cs.full || this.pct(c) < 100) return false;
-    cs.full = 1; this.save.meta.stars += 20; this.persist(); this.addXp(1000);
+    cs.full = 1; this.save.meta.stars += 10; this.persist(); this.addXp(1000);
     setTimeout(() => {
       this.sound.stageUp && this.sound.stageUp();
       this.openSheet(`<div class="pp"><h3>🏅 השלמת את ${c.name}!</h3><p class="line">100% · כל העסקים, כל הנוסעים, כל המשימות</p>
         <div class="ppgrid" style="grid-template-columns:1fr;justify-items:center;margin:8px 0"><div class="stamp gold slam" style="--rot:-8deg;width:150px;height:150px"><span class="se" style="font-size:44px">${(c.attr && c.attr.icon) || '🛺'}</span><span class="sn" style="font-size:20px">${c.name}</span><span class="sd">${this.visitDate(c) || 'THAILAND'}</span></div></div>
-        <div class="req"><span>🎁 פרס השלמה</span><b class="ok">+20 ${STAR} · 1000 XP</b></div>
+        <div class="req"><span>🎁 פרס השלמה</span><b class="ok">+10 ${STAR} · 1000 XP</b></div>
         <button class="big" id="fGo">גלו את ${c.name} האמיתית עם SIAM TOURS</button>
         <button class="alt" id="fPass">🛂 לדרכון</button></div>`, () => {
         $('fGo').onclick = (e) => e.preventDefault(); // link to be added later
@@ -858,7 +863,7 @@ export class Meta {
   }
   addXp(n) {
     const m = this.save.meta; m.xp += n; let up = 0;
-    while (m.xp >= xpFor(m.lvl)) { m.xp -= xpFor(m.lvl); m.lvl++; up++; m.stars += 2; }
+    while (m.xp >= xpFor(m.lvl)) { m.xp -= xpFor(m.lvl); m.lvl++; up++; m.stars += 1; }
     this.persist();
     if (up) { this.pendingLevel = m.lvl; this.showLevelUp(); }
     this.setBars();
@@ -1026,9 +1031,10 @@ export class Meta {
     if (g.floodLost) out.push({ label: `🌊 ההצפה סחפה לך ${fmt(g.floodLost)} ฿`, amount: 0, info: true, loss: true });
     if (g.rushBonus) out.push({ label: g.cityEvent && g.cityEvent.id === 'party' ? '🌕 עברת את מסיבת הירח המלא בלי לגעת באש' : g.cityEvent && g.cityEvent.id === 'fireworks' ? '🎆 עברת את פסטיבל הזיקוקים בלי פגיעה' : `🚦 עברת את שעת העומס בלי לגעת באף רכב`, amount: 0, info: true });
     if (g.lanterns) out.push({ label: `🏮 תפסת ${g.lanterns} פנסים בפסטיבל`, amount: 0, info: true });
-    out.push({ label: `${'★'.repeat(stars) || 'בלי כוכבים'} · ${xp} XP`, amount: 0, info: true });
-    this.save.meta.stars += stars;
-    if (g.goldGot) this.save.meta.stars += 5;
+    // stars are the rare currency: a ride gives one for reaching the end and one more for a perfect 3-star ride
+    const earned = (g.won ? 1 : 0) + (stars === 3 ? 1 : 0) + (g.goldGot ? 3 : 0);
+    out.push({ label: `${'★'.repeat(stars) || 'בלי כוכבים'} · ${xp} XP${earned ? ` · +${earned} כוכבים` : ''}`, amount: 0, info: true });
+    this.save.meta.stars += earned;
     // first success with this passenger here: mark it and move on to the next one still waiting
     const first = met && !cs.rd[r.id];
     if (!met) {
@@ -1052,7 +1058,7 @@ export class Meta {
       const left = RIDERS.filter((x) => !cs.rd[x.id] && x.id !== r.id), pool = left.length ? left : RIDERS.filter((x) => x.id !== r.id);
       m.rider = pool[Math.floor(Math.random() * pool.length)].id; m.riderPicked = false;
     }
-    if (g.won) this.claimGoal(c, 0, true);
+    if (g.won) this.claimGoal(c, this.onWater() ? 4 : 0, true);
     if (g.goldGot) this.claimGoal(c, 2, true);
     return out;
   }
@@ -1566,7 +1572,7 @@ export class Meta {
       if (this.screen === 'city' && (ob === 2 || ob === 3)) this.maybeTour(); // a new part of the screen opened: the agent explains it
     }
     $('cityScr').dataset.ob = ob;
-    const cur = cs.goal.findIndex((x) => !x);
+    const cur = nextGoal(cs);
     let html = '';
     for (const k of BIZ_ORDER) {
       const p = c.spots[k];
@@ -1744,7 +1750,7 @@ export class Meta {
   }
   openGoals() {
     const c = this.city(), cs = this.cs(c.id);
-    const rows = GOALS.map((g, i) => `<div class="req"><span>${cs.goal[i] ? '✅' : g.icon} ${g.txt(c)}</span><b class="${cs.goal[i] ? 'ok' : ''}">${cs.goal[i] ? 'הושלם' : i === 3 ? `${this.ridersDone(c)}/${RIDERS.length}` : `+${g.stars} ${STAR} · ${g.xp} XP`}</b></div>`).join('');
+    const rows = GOAL_ORDER.map((i) => [GOALS[i], i]).map(([g, i]) => `<div class="req"><span>${cs.goal[i] ? '✅' : g.icon} ${g.txt(c)}</span><b class="${cs.goal[i] ? 'ok' : ''}">${cs.goal[i] ? 'הושלם' : i === 3 ? `${this.ridersDone(c)}/${RIDERS.length}` : `+${g.stars} ${STAR} · ${g.xp} XP`}</b></div>`).join('');
     this.openSheet(`<div class="em">🎯</div><h3>משימות ב${c.name}</h3>${rows}<p class="small">כל משימה נותנת כוכבים ו־XP פעם אחת</p><button class="alt" id="gClose">סגור</button>`, () => { $('gClose').onclick = () => this.closeSheet(); });
   }
   // a picture of the last ride to send to friends (WhatsApp / Facebook), with a link to the game
@@ -1952,7 +1958,7 @@ export class Meta {
   }
   // shown on the game-over card
   overSummary() {
-    const c = this.city(), cs = this.cs(c.id), i = cs.goal.findIndex((x) => !x), m = this.save.meta;
+    const c = this.city(), cs = this.cs(c.id), i = nextGoal(cs), m = this.save.meta;
     const nx = CITIES.find((x) => x.level > m.lvl);
     return { veh: c.veh || '🛺', city: c.name, next: i >= 0 ? `המשימה הבאה: ${GOALS[i].txt(c)}` : '' };
   }
