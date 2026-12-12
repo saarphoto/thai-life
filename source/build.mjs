@@ -4,8 +4,12 @@ const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true
 let js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const tpl = fs.readFileSync('template.html', 'utf8');
 const BUILD = Date.now().toString(36);
-const out = tpl.replace('__BUILD__', BUILD).replace('<script>/*__GAME__*/</script>', () => '<script>' + js + '</script>');
+// the game code goes in its own file (named by build, so phones never run a stale copy). The page itself stays small,
+// so the poster and the play button paint at once instead of waiting for the whole game to download
+const out = tpl.replace('__BUILD__', BUILD).replace('<script>/*__GAME__*/</script>', () => `<script src="g-${BUILD}.js" defer></script>`);
 fs.mkdirSync('dist', { recursive: true });
+for (const f of fs.readdirSync('dist')) if (/^g-.*\.js$/.test(f)) fs.unlinkSync('dist/' + f);
+fs.writeFileSync(`dist/g-${BUILD}.js`, r.outputFiles[0].text);
 fs.writeFileSync('dist/index.html', out);
 fs.writeFileSync('dist/version.json', JSON.stringify({ v: BUILD }));
 // app definition for 'add to home screen': opens as an app, locked to portrait

@@ -60,7 +60,8 @@ async function boot() {
   // if the phone drops the graphics context (memory pressure), start the page again instead of drawing black models
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!window.__resetting) setTimeout(() => location.reload(), 400); }, false);
   const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
-  let pr = Math.min(window.devicePixelRatio || 1, mobile ? 1.35 : 1.5); // phones: a touch softer image for a much lighter load on the graphics chip
+  const ios = /iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  let pr = Math.min(window.devicePixelRatio || 1, ios ? 2 : mobile ? 1.35 : 1.5); // iPhones have strong graphics chips: draw sharp; other phones a touch softer for a lighter load (the adaptive quality still steps down if a phone struggles)
   renderer.setPixelRatio(pr);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
