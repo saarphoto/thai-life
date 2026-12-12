@@ -52,7 +52,10 @@ async function boot() {
   if (!webglOK()) { progress(0, 'במכשיר או בדפדפן הזה WebGL כבוי, ולכן המשחק לא יכול לעלות. נסה בספארי או בכרום.'); $('loading').classList.add('err'); return; }
   progress(0.05, 'טוען גופנים…');
   // start the big model files downloading right away, side by side, instead of one after another later in the boot
-  for (const u of ['assets/tuk_model.js']) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }
+  // ?tuk=rodin / ?tuk=tripo tries one of the new tuk-tuk models instead of the current one (for comparing on a phone)
+  let tukPick = ''; try { tukPick = new URLSearchParams(location.search).get('tuk') || ''; } catch (e) {}
+  const TUK_SRC = /^(rodin|tripo)$/.test(tukPick) ? 'assets/tuk_model_' + tukPick + '.js' : 'assets/tuk_model.js';
+  for (const u of [TUK_SRC]) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }
   await loadFonts();
   const stage = $('stage');
   const canvas = $('c');
@@ -106,7 +109,7 @@ async function boot() {
   // AI-generated 3D tuk-tuk (GLB); the procedural one stays as a fallback
   // the model ships as base64 inside assets/tuk_model.js (a served type), decoded here
   const tukGLB = await new Promise((res) => {
-    const sc = document.createElement('script'); sc.src = 'assets/tuk_model.js';
+    const sc = document.createElement('script'); sc.src = TUK_SRC;
     sc.onload = () => {
       try {
         const bin = atob(window.__TUK_GLB); const buf = new Uint8Array(bin.length);
