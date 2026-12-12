@@ -73,6 +73,9 @@ html{background:#2a1640}body{background:#2a1640 url(assets/poster_logo.webp) cen
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{position:fixed;inset:0;display:flex;justify-content:center;align-items:center}
 #stage{position:relative;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.45);touch-action:none;background:#bfe7fb}
+/* the stage has its full size from the first paint (the game script fine-tunes it later), so the title screen and its play button show at once */
+#stage{width:100vw;height:100%}
+@media (min-aspect-ratio:62/100){#stage{width:calc(100vh * 9 / 16)}}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;cursor:pointer;border:0;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
