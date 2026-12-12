@@ -180,7 +180,7 @@ export class Game {
     const holder = new THREE.Group();
     model.position.set(-c.x, -box.min.y, -c.z);
     holder.add(model); holder.scale.setScalar(k);
-    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material) { o.material.envMapIntensity = 1.0; } } });
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material) { o.material.envMapIntensity = 1.0; for (const t of [o.material.map, o.material.normalMap]) if (t) { t.anisotropy = 8; t.needsUpdate = true; } } } }); // sharp paint even at a slant
     for (const ch of u.chassis.children) if (ch !== u.driver) ch.visible = false;
     for (const w of u.wheels) w.visible = false;
     if (u.driver) { u.driver.visible = driver; u.driver.scale.setScalar(window.__drvS ?? 0.82); u.driver.position.set(0, window.__drvY ?? -0.42, window.__drvZ ?? -0.05); }

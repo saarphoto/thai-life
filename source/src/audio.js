@@ -21,7 +21,8 @@ export class Sound {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      this.ctx = new AC();
+      this.ctx = window.__earlyAC || new AC(); window.__earlyAC = null; // the title tap may have unlocked one before the game finished loading
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(this.ctx.destination);
       this.sfx = this.ctx.createGain(); this.sfx.gain.value = 0.9; this.sfx.connect(this.master);
       this.music = this.ctx.createGain(); this.music.gain.value = 0.0; this.music.connect(this.master);

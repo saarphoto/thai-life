@@ -6,6 +6,20 @@
 <title>SIAM RUSH — The Thai Adventure</title>
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
+/* progress moving in from the old address: the old page sends the phone's saved game in the link (#import=...).
+   It is taken only when this phone has no game here yet, or has played less. Then the link is cleaned. */
+(function () {
+  var m = location.hash.match(/^#import=(.+)$/); if (!m) return;
+  try {
+    var d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    var cur = localStorage.getItem('thaiLife.v1'), inc = d['thaiLife.v1'];
+    var runs = function (s) { try { return (JSON.parse(s) || {}).runs || 0; } catch (e) { return 0; } };
+    if (inc && (!cur || runs(inc) > runs(cur))) for (var k in d) if (/^(thaiLife|tl_)/.test(k)) localStorage.setItem(k, d[k]);
+  } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+})();
+</script>
+<script>
 /* auto-update: every version has a build id. On open, on coming back to the tab, and every few minutes, the page asks the
    site for the newest id (never from the phone's cache). If a newer version is out, the page reloads itself into it,
    but never in the middle of a ride. Progress lives on the phone, so it is kept. */
@@ -316,7 +330,10 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 .playgo:active{transform:translateY(4px);box-shadow:0 3px 0 #c98d00}
 @keyframes pgpulse{50%{transform:scale(1.04)}}
 #loading .lpow{font:600 13px/1 'Rubik',sans-serif;color:rgba(255,255,255,.85);text-shadow:0 1px 4px rgba(0,0,0,.6)}
-#loading.ready #loadTrack,#loading.ready #loadTxt{display:none}
+/* the play button shows with the poster; the loading bar only appears if the button is tapped before the game is ready */
+#loadTrack,#loadTxt{display:none}
+#loading.wait #loadTrack,#loading.wait #loadTxt,#loading.err #loadTxt{display:block}
+#loading.wait #playGo,#loading.err #playGo{display:none}
 #loading .lbot{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 #loadTrack{width:72%;max-width:280px;height:14px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
 #loadBar{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .3s}
@@ -390,7 +407,9 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 <button id="mapBtn" aria-label="חזרה למפה">🗺️</button>
 <style>#mapBtn{position:absolute;right:64px;top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.92);font-size:22px;display:none;place-items:center;box-shadow:0 3px 0 rgba(11,42,107,.35);z-index:4;padding:0}
 body[data-screen=play] #mapBtn,body[data-screen=intro] #mapBtn{display:grid}</style>
-<div id="loading" role="img" aria-label="SIAM RUSH — The Thai Adventure"><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען…</div><button id="playGo" class="playgo" hidden><span class="pg-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></span><b>שחק</b></button><div class="lpow">בחסות <strong>SIAM TOURS</strong></div></div></div>
+<div id="loading" role="img" aria-label="SIAM RUSH — The Thai Adventure"><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען…</div><button id="playGo" class="playgo"><span class="pg-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></span><b>שחק</b></button><div class="lpow">בחסות <strong>SIAM TOURS</strong></div></div></div>
+<script>/* tap on שחק before the game has loaded: remember it, unlock sound, show the loading bar; the game starts itself when ready */
+(function(){var g=document.getElementById('playGo');g.onclick=function(e){e.stopPropagation();window.__goTapped=1;try{var A=window.AudioContext||window.webkitAudioContext;if(A&&!window.__earlyAC){var c=new A(),b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);c.resume&&c.resume();window.__earlyAC=c;}}catch(x){}document.getElementById('loading').classList.add('wait');};})();</script>
 </div></div>
 <script>/*__GAME__*/</script>
 </body>

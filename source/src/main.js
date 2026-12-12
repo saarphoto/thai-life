@@ -610,15 +610,16 @@ async function boot() {
   // the title screen: logo over the poster and one big play button. The tap also lets the phone play sound,
   // so the story opens with its music instead of starting silent
   const L = $('loading'), go = $('playGo');
-  L.classList.add('ready'); go.hidden = false;
-  go.onclick = (e) => {
-    e.stopPropagation(); go.onclick = null;
+  L.classList.add('ready');
+  const start = (e) => {
+    if (e) e.stopPropagation(); go.onclick = null;
     sound.init(); sound.setMuted(save.muted); sound.click();
     let boss = false; try { boss = new URLSearchParams(location.search).has('boss'); } catch (e) {}
     if (boss) { meta.creatorBoost(); history.replaceState(null, '', location.pathname); } // the creator link: no story, straight in with everything unlocked
     else if (!save.runs && !save.meta.intro) meta.welcome();
     L.classList.add('done');
   };
+  if (window.__goTapped) start(); else go.onclick = start; // tapped while it was still loading: go straight in
 
   // ---------- speed lines: streaks from the vanishing point that grow with speed (and blaze during turbo) ----------
   const sfx = $('speedfx'), sctx = sfx.getContext('2d'); const streaks = [];
