@@ -148,6 +148,14 @@ export class Sound {
   bridgeWarn() { [[880, 0], [660, 0.16], [880, 0.4], [660, 0.56]].forEach(([f, w]) => this.tone(f, 0.13, { type: 'square', vol: 0.06, when: w })); }
   horn() { for (const [f, w] of [[392, 0], [494, 0.16]]) { this.tone(f, 0.14, { type: 'square', vol: 0.09, when: w }); this.tone(f * 1.5, 0.14, { type: 'square', vol: 0.04, when: w }); } }
   stageUp() { [0, 4, 7, 12, 16, 19].forEach((s, i) => this.tone(523 * Math.pow(2, s / 12), 0.28, { type: 'triangle', vol: 0.13, when: i * 0.08 })); this.noise(0.6, { vol: 0.08, f: 5000, q: 0.7, type: 'highpass', when: 0.1 }); }
+  // the daily gift: a box pops open with a sparkly run up, a shimmer and a little coin shower
+  gift() {
+    this.noise(0.18, { vol: 0.14, f: 500, fEnd: 2600, q: 0.8 });
+    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => this.tone(523 * Math.pow(2, s / 12), 0.32, { type: 'triangle', vol: 0.12, when: 0.08 + i * 0.055 }));
+    [0, 7, 12].forEach((s, i) => this.tone(1046 * Math.pow(2, s / 12), 0.5, { type: 'sine', vol: 0.06, when: 0.5 + i * 0.03 }));
+    this.noise(0.9, { vol: 0.07, f: 7000, q: 0.6, type: 'highpass', when: 0.45 });
+    for (let i = 0; i < 6; i++) this.tone(1500 + i * 180, 0.12, { type: 'square', vol: 0.025, when: 0.7 + i * 0.07 });
+  }
   click() { this.tone(900, 0.06, { type: 'square', vol: 0.05 }); }
   engine(speed, running) {
     if (!this.ctx) return;
@@ -210,40 +218,32 @@ export class Sound {
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
     o.connect(g); g.connect(this.amb); o.start(t0); o.stop(t0 + 0.25);
   }
-  // the intro story, light and playful: 'oops' (lost luggage) is a bouncy comic minor tune with an oom-pah bass,
-  // a little reed melody that slides down at the end of each phrase ('wah-wah') and woodblock ticks;
-  // 'rise' (the last two pictures) turns sunny: major chords, marimba hook and claps
+  // the intro story: a bouncy, upbeat game tune (140 bpm, C G Am F) with a punchy kick, claps, ticking hats,
+  // a hopping bass and a chiptune-marimba hook; the last pictures add a sparkle line an octave up
   updateStory() {
     if (this._an < this.t) this._an = this.t + 0.05; // a stalled frame: skip the missed beats, never fire them in a burst
-    const rise = this.storyMood === 'rise', step = 60 / (rise ? 124 : 116) / 2;
+    const rise = this.storyMood === 'rise', step = 60 / 140 / 2;
     const N = (m) => 261.63 * Math.pow(2, m / 12);
-    // oops: Dm A7 Dm A7 | Gm Dm A7 Dm · rise: C F G C
-    const oopsCh = [[2, 5, 9], [1, 4, 7], [2, 5, 9], [1, 4, 7], [7, 10, 14], [2, 5, 9], [1, 4, 7], [2, 5, 9]];
-    const oopsMel = [
-      [14, null, 12, null, 9, null, 10, 9], [7, null, null, 4, 7, null, 9, null],
-      [14, null, 12, 14, 17, null, 14, null], [13, null, 10, null, 9, null, 7, null],
-      [10, null, 14, null, 19, null, 17, 14], [17, null, 14, null, 12, 14, 12, 9],
-      [13, null, 16, null, 13, null, 10, null], [9, null, 'w', null, null, null, null, null],
+    const ch = [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]];
+    const mel = [
+      [12, null, 16, 19, 16, null, 12, 14], [14, null, 19, null, 17, 16, 14, null],
+      [16, null, 12, 16, 21, null, 19, 16], [17, 16, 14, 12, 14, null, 12, null],
+      [12, 14, 16, 19, 21, null, 19, 16], [19, null, 23, null, 21, 19, 17, null],
+      [16, 19, 21, null, 24, null, 21, 19], [17, null, 21, 19, 17, 16, 14, 12],
     ];
-    const riseCh = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]];
-    const riseMel = [[12, 16, 19, null, 16, null, 19, 21], [21, null, 19, 17, 16, null, 12, null], [14, 17, 19, null, 23, null, 21, 19], [24, null, 19, null, 16, null, null, null]];
     while (this._an < this.t + 0.4) {
-      const s = this._as, when = this._an - this.t, i = s % 8;
-      if (!rise) {
-        const bar = Math.floor(s / 8) % 8, ch = oopsCh[bar], m = oopsMel[bar][i];
-        // oom-pah: low root on 1 and 5, a light chord stab on 3 and 7
-        if (i === 0 || i === 4) this.pluck(N(ch[0] - 24 + (i === 4 ? 7 : 0)), when, 0.09, 0.28, 'triangle');
-        if (i === 2 || i === 6) for (const n of ch) this.pluck(N(n), when, 0.02, 0.12, 'square');
-        if (i % 2) this.tock(when, i === 3 || i === 7 ? 1300 : 2200, 0.035);
-        if (m === 'w') this.reed(N(9), when, step * 6, 0.05, -5); // the comic slide down: 'wah-wah-waaah'
-        else if (m != null) this.reed(N(m), when, step * 1.6, 0.045);
-      } else {
-        const bar = Math.floor(s / 8) % 4, ch = riseCh[bar], m = riseMel[bar][i];
-        if (i === 0 || i === 4) this.pluck(N(ch[0] - 24), when, 0.09, 0.3, 'triangle');
-        if (i === 2 || i === 6) { for (const n of ch) this.pluck(N(n), when, 0.018, 0.14, 'square'); this.noise(0.06, { vol: 0.05, f: 1600, q: 0.8, type: 'bandpass', when, dest: this.amb }); }
-        if (m != null) this.pluck(N(m), when, 0.06, 0.4);
-        this.noise(0.03, { vol: i % 2 ? 0.018 : 0.01, f: 8000, q: 1, type: 'highpass', when, dest: this.amb });
-      }
+      const s = this._as, when = this._an - this.t, i = s % 8, bar = Math.floor(s / 8) % 8, c = ch[bar % 4], m = mel[bar][i];
+      // drums: kick on 1 and 3, clap on 2 and 4, hats on every eighth (open-ish on the off-beat)
+      if (i === 0 || i === 4) this.boom(when, 62, 0.16);
+      if (i === 2 || i === 6) { this.noise(0.09, { vol: 0.09, f: 1700, q: 0.9, type: 'bandpass', when, dest: this.amb }); this.noise(0.05, { vol: 0.05, f: 3200, q: 1.2, type: 'bandpass', when: when + 0.012, dest: this.amb }); }
+      this.noise(i % 2 ? 0.05 : 0.025, { vol: i % 2 ? 0.03 : 0.018, f: 8500, q: 1, type: 'highpass', when, dest: this.amb });
+      // hopping bass: root, octave, fifth, octave
+      this.pluck(N(c[0] - 24 + [0, 12, 7, 12][i % 4]), when, 0.085, 0.22, 'triangle');
+      // off-beat chord stabs
+      if (i % 2) for (const n of c) this.pluck(N(n), when, 0.014, 0.1, 'square');
+      // the hook: square + triangle doubled for a bright chiptune-marimba tone
+      if (m != null) { this.pluck(N(m), when, 0.05, 0.3, 'square'); this.pluck(N(m), when, 0.05, 0.42); }
+      if (rise && i % 2 === 0) this.pluck(N(c[(i / 2) % 3] + 24), when, 0.022, 0.25); // sparkle arpeggio
       this._as++; this._an += step;
     }
   }

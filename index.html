@@ -24,7 +24,7 @@
    site for the newest id (never from the phone's cache). If a newer version is out, the page reloads itself into it,
    but never in the middle of a ride. Progress lives on the phone, so it is kept. */
 (function () {
-  var B = 'mxkjhhzc', busy = false;
+  var B = 'mxkllep5', busy = false;
   function go(v) {
     try { if (sessionStorage.getItem('tl_upd') === v) return; sessionStorage.setItem('tl_upd', v); } catch (e) {}
     var q = new URLSearchParams(location.search); q.set('v', v);
@@ -214,7 +214,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 <div id="explain"></div>
 <div id="mult">x1</div>
 <canvas id="speedfx"></canvas>
-<div id="goldFx"><div class="rays"></div><div class="gcard"><div class="shine"></div><b>סיאם טורס</b><i>כרטיס זהב</i><em>+10,000 ฿</em></div></div>
+<div id="goldFx"><div class="rays"></div><div class="gcard"><div class="shine"></div><b><img src="assets/st_logo_n.webp" alt="SIAM TOURS" style="height:34px;width:auto;display:block;margin:0 auto"></b><i>כרטיס זהב</i><em>+10,000 ฿</em></div></div>
 <div id="gold"><svg viewBox="0 0 32 20"><rect x="1" y="1" width="30" height="18" rx="3" fill="#ffc928" stroke="#fff" stroke-width="1.5"/><rect x="1" y="13" width="30" height="6" fill="#0b2a6b"/><path d="M5 6h12" stroke="#0b2a6b" stroke-width="2.4"/></svg><span id="goldTxt">0/330</span></div>
 <button id="brakeBtn" aria-label="האטה"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="3" rx="1" fill="#8a4b22"/><rect x="5" y="19" width="14" height="3" rx="1" fill="#8a4b22"/><path d="M7 5h10l-5 7 5 7H7l5-7z" fill="#dff4ff"/><path d="M9 19l3-4 3 4z" fill="#ffc928"/></svg><span>האטה</span><b>2</b></button>
 <div id="popups"></div>
@@ -355,7 +355,7 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
     </div>
     <p class="keys" dir="rtl">החלקה למעלה צופר · מקלדת: ← → או A D · ↑ צופר · P הפסקה</p>
     <div class="stats-mini"><span>ארנק ฿ <b id="startWallet">0</b></span><span>שיא <b id="startBest">0 מ׳</b></span></div>
-    <div class="powered"><span><svg viewBox="0 0 16 16" width="14" height="14"><path d="M1 9l14-5-4 9-3-3z" fill="#fff"/></svg></span>בחסות <strong>SIAM TOURS</strong></div>
+    <div class="powered"><span><svg viewBox="0 0 16 16" width="14" height="14"><path d="M1 9l14-5-4 9-3-3z" fill="#fff"/></svg></span>בחסות <img src="assets/st_logo_w.webp" alt="SIAM TOURS" style="height:1.25em;width:auto;vertical-align:-.3em"></div>
     <p class="disclaimer">הבאט במשחק הוא כסף משחק בלבד, בלי ערך אמיתי.</p>
   </div>
 </div>
@@ -410,10 +410,10 @@ body:not([data-screen=play]) #mult,body:not([data-screen=play]) #speedfx,body:no
 <button id="mapBtn" aria-label="חזרה למפה">🗺️</button>
 <style>#mapBtn{position:absolute;right:64px;top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.92);font-size:22px;display:none;place-items:center;box-shadow:0 3px 0 rgba(11,42,107,.35);z-index:4;padding:0}
 body[data-screen=play] #mapBtn,body[data-screen=intro] #mapBtn{display:grid}</style>
-<div id="loading" role="img" aria-label="SIAM RUSH — The Thai Adventure"><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען…</div><button id="playGo" class="playgo"><span class="pg-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></span><b>שחק</b></button><div class="lpow">בחסות <strong>SIAM TOURS</strong></div></div></div>
+<div id="loading" role="img" aria-label="SIAM RUSH — The Thai Adventure"><div class="lbot"><div id="loadTrack"><div id="loadBar"></div></div><div id="loadTxt">טוען את מפת תאילנד…</div><button id="playGo" class="playgo"><span class="pg-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></span><b>שחק</b></button><div class="lpow">בחסות <img src="assets/st_logo_w.webp" alt="SIAM TOURS" style="height:1.25em;width:auto;vertical-align:-.3em"></div></div></div>
 <script>/* tap on שחק before the game has loaded: remember it, unlock sound, show the loading bar; the game starts itself when ready */
 (function(){var g=document.getElementById('playGo');g.onclick=function(e){e.stopPropagation();window.__goTapped=1;try{var A=window.AudioContext||window.webkitAudioContext;if(A&&!window.__earlyAC){var c=new A(),b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);c.resume&&c.resume();window.__earlyAC=c;}}catch(x){}document.getElementById('loading').classList.add('wait');};})();</script>
 </div></div>
-<script src="g-mxkjhhzc.js" defer></script>
+<script src="g-mxkllep5.js" defer></script>
 </body>
 </html>

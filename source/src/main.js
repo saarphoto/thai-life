@@ -50,7 +50,7 @@ const T0 = performance.now(), MARK = {}; window.__marks = MARK;
 async function boot() {
   iconize(); // the game's own icons everywhere instead of phone emoji
   if (!webglOK()) { progress(0, 'במכשיר או בדפדפן הזה WebGL כבוי, ולכן המשחק לא יכול לעלות. נסה בספארי או בכרום.'); $('loading').classList.add('err'); return; }
-  progress(0.05, 'טוען גופנים…');
+  progress(0.05, 'טוען את מפת תאילנד…');
   // start the big model files downloading right away, side by side, instead of one after another later in the boot
   // ?tuk=rodin / ?tuk=tripo tries one of the new tuk-tuk models instead of the current one (for comparing on a phone)
   let tukPick = ''; try { tukPick = new URLSearchParams(location.search).get('tuk') || ''; } catch (e) {}
@@ -89,9 +89,9 @@ async function boot() {
   scene.add(sun); scene.add(sun.target);
   const fill = new THREE.DirectionalLight(0xffd9e8, 0.45); fill.position.set(-8, 6, 10); scene.add(fill);
 
-  progress(0.2, 'מצייר את בנגקוק…'); await frame();
+  progress(0.2, 'טוען את מפת תאילנד…'); await frame();
   initMaterials();
-  progress(0.3, 'טוען את רחוב קאו סאן…');
+  progress(0.3, 'טוען את מפת תאילנד…');
   // painted art: storefront facades + dusk backdrop (shipped beside the page as assets/*.webp)
   const loader = new THREE.TextureLoader();
   const loadTex = (url) => new Promise((res) => loader.load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); res(t); }, undefined, () => res(null)));
@@ -121,12 +121,12 @@ async function boot() {
     sc.onerror = () => res(null);
     document.head.appendChild(sc);
   });
-  progress(0.72, 'בונה את הרחוב…'); await frame();
+  progress(0.72, 'מכין את הטוק טוק…'); await frame();
   const particles = new Particles(scene);
   // painted facades when they loaded, procedural shops as a fallback
   const types = facadeKeys.length >= 4 ? facadeKeys.concat(facadeKeys) : KHAOSAN_TYPES;
   const world = new World(scene, particles, { types, viaduct: false, backdrop });
-  progress(0.8, 'מתדלק את הטוק טוק…'); await frame();
+  progress(0.8, 'מכין את הטוק טוק…'); await frame();
 
   const save = loadSave();
   const sound = new Sound(); sound.muted = save.muted;
@@ -141,7 +141,7 @@ async function boot() {
   // const logo = await loadTex('assets/siam_logo.png');
   // if (logo && logo.image) game.addPlate(logo.image);
   // generated obstacle models (base64 GLBs bundled in assets/objects.js)
-  progress(0.9, 'טוען תנועה…');
+  progress(0.9, 'כמעט מוכן…');
   // the traffic and street models (about 4 MB) are not needed for the maps: they download in the background while the
   // player looks at the menu, and a ride waits for them only if it is started before they are in
   MARK.boot = Math.round(performance.now());
@@ -545,9 +545,11 @@ async function boot() {
     try { const cid = meta.rideCity(); if (cityOn !== cid) { await applyCity(cid); if (warmed[cid] === 'done') warmed[cid] = false; } warmUp(cid); } catch (e) {}
   }; wait(0); };
   const play = async () => {
-    if (!late.bkkProps) { meta.toast('מכין את הנסיעה…', 1800); await assetsReady; }
+    meta.showRideLoad(); // the loading screen with the passenger and the mission comes up at once
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // let it paint before the heavy work
+    if (!late.bkkProps) await assetsReady;
     const cid = meta.rideCity();
-    if (cityOn !== cid) { meta.toast('טוען את ' + ((CITY_ART[cid] || {}).street || meta.city(cid).name) + '…', 1500); await applyCity(cid); if (warmed[cid] === 'done') warmed[cid] = false; } // a city switch empties the obstacle pools: fill them again
+    if (cityOn !== cid) { await applyCity(cid); if (warmed[cid] === 'done') warmed[cid] = false; } // a city switch empties the obstacle pools: fill them again
     sound.init(); sound.setMuted(save.muted); sound.click();
     const lockP = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (er) {} }; // where the phone allows it (an installed app); otherwise the turn-your-phone screen covers landscape
     lockP(); document.addEventListener('visibilitychange', () => { if (!document.hidden) lockP(); });
@@ -561,6 +563,7 @@ async function boot() {
     applyWeather();
     sound.setMusic(true);
     input.clear();
+    requestAnimationFrame(() => requestAnimationFrame(() => meta.hideRideLoad())); // the first frame of the ride is drawn underneath, then the card fades
   };
   const pause = () => {
     if (game.state !== 'playing' && game.state !== 'resuming') return;
@@ -620,7 +623,12 @@ async function boot() {
     sound.init(); sound.setMuted(save.muted); sound.click();
     let boss = false; try { boss = new URLSearchParams(location.search).has('boss'); } catch (e) {}
     if (boss) { meta.creatorBoost(); history.replaceState(null, '', location.pathname); } // the creator link: no story, straight in with everything unlocked
-    else if (!save.runs && !save.meta.intro) meta.welcome();
+    else if (!save.runs && !save.meta.intro) {
+      // first visit: the title screen stays (with a loading bar) until the story's first picture is in, so the map never flashes in between
+      L.classList.add('wait'); progress(1, 'טוען את הסיפור…');
+      meta.welcome(() => L.classList.add('done'));
+      return;
+    }
     L.classList.add('done');
   };
   if (window.__goTapped) start(); else go.onclick = start; // tapped while it was still loading: go straight in
